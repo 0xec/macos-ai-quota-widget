@@ -441,8 +441,7 @@ struct QuotaWindowCard: View {
             }
 
             if let usedPct = window.usedPercent {
-                ProgressView(value: min(100, max(0, usedPct)), total: 100)
-                    .tint(window.statusColor)
+                QuotaProgressBar(usedPercent: usedPct, color: window.statusColor)
             }
 
             if let detail = window.detailText {

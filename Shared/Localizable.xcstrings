@@ -131,42 +131,12 @@
         }
       }
     },
-    "5小时" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5h"
-          }
-        }
-      }
-    },
     "5小时 / 周 / 月" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "5h / Week / Month"
-          }
-        }
-      }
-    },
-    "5小时 余 58%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5h 58% left"
-          }
-        }
-      }
-    },
-    "5小时 余 78%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5h 78% left"
           }
         }
       }
@@ -401,122 +371,12 @@
         }
       }
     },
-    "余 %.0f" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%.0f left"
-          }
-        }
-      }
-    },
-    "余 %.2f" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%.2f left"
-          }
-        }
-      }
-    },
-    "余 $%.2f" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "$%.2f left"
-          }
-        }
-      }
-    },
-    "余 %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ left"
-          }
-        }
-      }
-    },
     "余 %@/%@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@/%@ left"
-          }
-        }
-      }
-    },
-    "余 %lld%%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%% left"
-          }
-        }
-      }
-    },
-    "余 55%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "55% left"
-          }
-        }
-      }
-    },
-    "余 58%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "58% left"
-          }
-        }
-      }
-    },
-    "余 69%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "69% left"
-          }
-        }
-      }
-    },
-    "余 78%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "78% left"
-          }
-        }
-      }
-    },
-    "余 82%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "82% left"
-          }
-        }
-      }
-    },
-    "余 85%" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "85% left"
           }
         }
       }

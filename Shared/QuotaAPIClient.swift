@@ -55,10 +55,20 @@ public final class QuotaAPIClient: Sendable {
 
             guard (200...299).contains(statusCode) else {
                 let errDetail = extractErrorMessage(from: data) ?? "HTTP \(statusCode)"
+                // StepFun 控制台 Plan 接口只认网页登录的 Oasis-Token，API Key 会 401，给出针对性提示
+                let isDashboardEndpoint = request.url?.absoluteString.contains("QueryStepPlanRateLimit") == true
+                let headline: String
+                if account.provider == .stepfun,
+                   isDashboardEndpoint,
+                   statusCode == 401 || statusCode == 403 {
+                    headline = String(localized: "需网页 Oasis-Token")
+                } else {
+                    headline = String(localized: "请求失败 (\(statusCode))")
+                }
                 return QuotaSnapshot(
                     accountId: account.id,
                     status: .error(errDetail),
-                    primaryHeadline: String(localized: "请求失败 (\(statusCode))"),
+                    primaryHeadline: headline,
                     windows: [],
                     rawResponseSnippet: rawSnippet
                 )
@@ -86,12 +96,14 @@ public final class QuotaAPIClient: Sendable {
             case .opencode:
                 endpointString = ProviderType.opencode.defaultEndpointHint
             case .stepfun:
+                // 端点由额度模式与 token 形态共同决定：
+                // 余额 → OpenAPI 余额接口；Oasis-Token(JWT) → 控制台 Plan 接口；API Key → OpenAPI Plan 用量接口
                 if account.quotaMode == .balance {
                     endpointString = "https://api.stepfun.com/v1/accounts"
-                } else if isJWTToken(token) || hasCustomCookieHeader(account.customHeadersJSON) {
+                } else if isOasisToken(token) {
                     endpointString = "https://platform.stepfun.com/api/step.openapi.devcenter.Dashboard/QueryStepPlanRateLimit"
                 } else {
-                    endpointString = "https://api.stepfun.com/v1/accounts"
+                    endpointString = "https://api.stepfun.com/step_plan/v1/usage"
                 }
             case .deepseek:
                 endpointString = ProviderType.deepseek.defaultEndpointHint
@@ -301,12 +313,12 @@ public final class QuotaAPIClient: Sendable {
 
             let label: String
             switch unit {
-            case 3: label = String(localized: "5小时")
+            case 3: label = "5h"
             case 6: label = String(localized: "本周")
             case 5, 7: label = String(localized: "本月")
             default:
                 if typeStr.contains("TIME") {
-                    label = windows.isEmpty ? String(localized: "5小时") : String(localized: "本周")
+                    label = windows.isEmpty ? "5h" : String(localized: "本周")
                 } else if typeStr.contains("TOKEN") {
                     label = String(localized: "本月")
                 } else {
@@ -321,7 +333,7 @@ public final class QuotaAPIClient: Sendable {
             windows.append(QuotaWindow(
                 label: label,
                 usedPercent: percentage,
-                remainingText: String(localized: "余 \(remPct)%"),
+                remainingText: "\(remPct)%",
                 detailText: String(localized: "已用 \(pctInt)%\(resetStr)"),
                 resetDate: nextReset
             ))
@@ -349,6 +361,11 @@ public final class QuotaAPIClient: Sendable {
             return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
 
+        // OpenAPI Plan 用量接口（GET /step_plan/v1/usage，API Key 调用）
+        if dict["schema_version"] != nil, dict["quota"] != nil {
+            return parseStepPlanUsage(dict: dict, account: account, rawSnippet: rawSnippet)
+        }
+
         // Step Plan Dashboard (QueryStepPlanRateLimit)
         if dict["five_hour_usage_left_rate"] != nil
             || dict["weekly_usage_left_rate"] != nil
@@ -363,9 +380,9 @@ public final class QuotaAPIClient: Sendable {
                     let reset = dateFromTimestamp(dict["five_hour_usage_reset_time"])
                     let resetStr = reset.map { String(localized: " · \(formatCountdown($0))重置") } ?? ""
                     windows.append(QuotaWindow(
-                        label: String(localized: "5小时"),
+                        label: "5h",
                         usedPercent: usedPct,
-                        remainingText: String(localized: "余 \(remPct)%"),
+                        remainingText: "\(remPct)%",
                         detailText: String(localized: "已用 \(Int(usedPct.rounded()))%\(resetStr)"),
                         resetDate: reset
                     ))
@@ -378,7 +395,7 @@ public final class QuotaAPIClient: Sendable {
                     windows.append(QuotaWindow(
                         label: String(localized: "本周"),
                         usedPercent: usedPct,
-                        remainingText: String(localized: "余 \(remPct)%"),
+                        remainingText: "\(remPct)%",
                         detailText: String(localized: "已用 \(Int(usedPct.rounded()))%\(resetStr)"),
                         resetDate: reset
                     ))
@@ -403,7 +420,7 @@ public final class QuotaAPIClient: Sendable {
                     windows.append(QuotaWindow(
                         label: String(localized: "本月"),
                         usedPercent: usedPct,
-                        remainingText: String(localized: "余 \(remPct)%"),
+                        remainingText: "\(remPct)%",
                         detailText: String(localized: "已用 \(Int(usedPct.rounded()))%\(resetStr)"),
                         resetDate: reset
                     ))
@@ -475,9 +492,9 @@ public final class QuotaAPIClient: Sendable {
         let expireDate = dateFromTimestamp(dataObj["expire_at"] ?? dataObj["reset_at"] ?? dataObj["next_reset_time"])
         let remText: String
         if let remaining {
-            remText = String(format: String(localized: "余 %.0f"), remaining)
+            remText = String(format: "%.0f", remaining)
         } else if let usedPct {
-            remText = String(localized: "余 \(max(0, 100 - Int(usedPct.rounded())))%")
+            remText = "\(max(0, 100 - Int(usedPct.rounded())))%"
         } else {
             remText = String(localized: "正常")
         }
@@ -507,6 +524,88 @@ public final class QuotaAPIClient: Sendable {
         )
     }
 
+    /// 解析 OpenAPI Plan 用量接口（GET /step_plan/v1/usage）的响应：
+    /// plan.name / quota.windows[]（速率窗口）/ quota.credit_buckets[]（Token 额度桶）
+    private func parseStepPlanUsage(dict: [String: Any], account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
+        guard let quota = dict["quota"] as? [String: Any] else {
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
+        }
+        let planObj = dict["plan"] as? [String: Any]
+        let planName = (planObj?["name"] as? String) ?? "Step Plan"
+
+        var windows: [QuotaWindow] = []
+
+        // 速率窗口（5h / 周），字段名尽力兼容
+        if let arr = quota["windows"] as? [[String: Any]] {
+            for w in arr {
+                let rawLabel = (w["type"] as? String) ?? (w["name"] as? String) ?? (w["window"] as? String) ?? ""
+                let usedPct = doubleValue(w["used_percent"])
+                    ?? doubleValue(w["usedPercent"])
+                    ?? doubleValue(w["left_rate"]).map { min(100, max(0, (1 - $0) * 100)) }
+                let resetMs = doubleValue(w["resets_at_ms"]) ?? doubleValue(w["reset_at_ms"])
+                let reset = (resetMs ?? 0) > 0 ? Date(timeIntervalSince1970: resetMs! / 1000) : nil
+                let resetStr = reset.map { String(localized: " · \(formatCountdown($0))重置") } ?? ""
+                let pctInt = Int((usedPct ?? 0).rounded())
+                let remPct = max(0, 100 - pctInt)
+                windows.append(QuotaWindow(
+                    label: normalizeWindowLabel(rawLabel),
+                    usedPercent: usedPct,
+                    remainingText: "\(remPct)%",
+                    detailText: String(localized: "已用 \(pctInt)%\(resetStr)"),
+                    resetDate: reset
+                ))
+            }
+        }
+
+        // 额度桶（Token Plan）：合计所有桶的 total / remaining
+        if let buckets = quota["credit_buckets"] as? [[String: Any]], !buckets.isEmpty {
+            let total = buckets.compactMap { doubleValue($0["total"]) }.reduce(0, +)
+            let remaining = buckets.compactMap { doubleValue($0["remaining"]) }.reduce(0, +)
+            var usedPct = doubleValue(quota["used_percent"])
+            if total > 0 {
+                usedPct = min(100, max(0, (1 - remaining / total) * 100))
+            }
+            let remPct = usedPct.map { max(0, 100 - Int($0.rounded())) }
+            // 重置时间取最早的桶
+            let resetMs = buckets.compactMap { doubleValue($0["resets_at_ms"]) }.filter { $0 > 0 }.min()
+            let reset = resetMs.map { Date(timeIntervalSince1970: $0 / 1000) }
+            let resetStr = reset.map { String(localized: " · \(formatCountdown($0))重置") } ?? ""
+            windows.append(QuotaWindow(
+                label: String(localized: "本月"),
+                usedPercent: usedPct,
+                remainingText: remPct.map { "\($0)%" } ?? (remaining > 0 ? "\(formatCompactNumber(remaining)) cr" : "0"),
+                detailText: String(localized: "余 \(formatCompactNumber(remaining))/\(formatCompactNumber(total))"),
+                resetDate: reset
+            ))
+        }
+
+        if windows.isEmpty {
+            let state = (quota["state"] as? String) ?? "unknown"
+            let headline: String = state == "known"
+                ? String(localized: "暂无用量数据")
+                : String(localized: "状态: \(state)")
+            return QuotaSnapshot(
+                accountId: account.id,
+                status: .ok,
+                planName: planName,
+                primaryHeadline: headline,
+                windows: [],
+                rawResponseSnippet: rawSnippet
+            )
+        }
+
+        let filtered = filterWindows(windows, for: account.quotaMode)
+        let headline = filtered.first.map { "\($0.label) \($0.remainingText)" } ?? "Step Plan"
+        return QuotaSnapshot(
+            accountId: account.id,
+            status: .ok,
+            planName: planName,
+            primaryHeadline: headline,
+            windows: filtered,
+            rawResponseSnippet: rawSnippet
+        )
+    }
+
     // MARK: 4. Grok (xAI Management API)
 
     private func parseGrok(json: Any, account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
@@ -531,7 +630,7 @@ public final class QuotaAPIClient: Sendable {
                 let limitDollars = limitCents / 100.0
                 usedPct = min(100, max(0, (spentDollars / limitDollars) * 100.0))
                 let remDollars = max(0, limitDollars - spentDollars)
-                remText = String(format: String(localized: "余 $%.2f"), remDollars)
+                remText = String(format: "$%.2f", remDollars)
                 detail = String(format: String(localized: "已用 $%.2f / 上限 $%.2f"), spentDollars, limitDollars)
             }
 
@@ -604,7 +703,7 @@ public final class QuotaAPIClient: Sendable {
         let weeklyKeys = ["weekly", "week", "7d", "rolling_weekly"]
         let monthlyKeys = ["monthly", "month", "30d", "billing_cycle"]
 
-        if let w = extractWindow(from: dataObj, keys: fiveHourKeys, label: String(localized: "5小时")) {
+        if let w = extractWindow(from: dataObj, keys: fiveHourKeys, label: "5h") {
             windows.append(w)
         }
         if let w = extractWindow(from: dataObj, keys: weeklyKeys, label: String(localized: "本周")) {
@@ -694,9 +793,9 @@ public final class QuotaAPIClient: Sendable {
         let remText: String
         if let pct {
             let rem = max(0, 100 - Int(pct.rounded()))
-            remText = String(localized: "余 \(rem)%")
+            remText = "\(rem)%"
         } else if let remaining {
-            remText = String(format: String(localized: "余 %.2f"), remaining)
+            remText = String(format: "%.2f", remaining)
         } else {
             remText = String(localized: "正常")
         }
@@ -737,7 +836,7 @@ public final class QuotaAPIClient: Sendable {
     private func normalizeWindowLabel(_ raw: String) -> String {
         let lower = raw.lowercased()
         if lower.contains("5h") || lower.contains("5_hour") || lower.contains("five") {
-            return String(localized: "5小时")
+            return "5h"
         }
         if lower.contains("week") || lower.contains("7d") {
             return String(localized: "本周")
@@ -961,7 +1060,7 @@ public final class QuotaAPIClient: Sendable {
         var windows: [QuotaWindow] = []
 
         if let fiveHour = windowLimits["fiveHour"] as? [String: Any],
-           let w = parseCommandCodeWindow(fiveHour, label: String(localized: "5小时")) {
+           let w = parseCommandCodeWindow(fiveHour, label: "5h") {
             windows.append(w)
         }
 
@@ -999,7 +1098,7 @@ public final class QuotaAPIClient: Sendable {
 
             let remText: String
             if let usedPct {
-                remText = String(localized: "余 \(max(0, 100 - Int(usedPct.rounded())))%")
+                remText = "\(max(0, 100 - Int(usedPct.rounded())))%"
             } else {
                 remText = "\(formatCreditAmount(monthlyRem)) cr"
             }
@@ -1064,7 +1163,7 @@ public final class QuotaAPIClient: Sendable {
         return QuotaWindow(
             label: label,
             usedPercent: pct,
-            remainingText: String(localized: "余 \(remPct)%"),
+            remainingText: "\(remPct)%",
             detailText: details.joined(separator: " · "),
             resetDate: resetDate
         )
@@ -1122,14 +1221,10 @@ public final class QuotaAPIClient: Sendable {
         }
     }
 
-    private func isJWTToken(_ token: String) -> Bool {
+    /// Oasis-Token 是三段式 JWT（eyJ 开头），API Key 走 OpenAPI 接口
+    private func isOasisToken(_ token: String) -> Bool {
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.hasPrefix("eyJ") && trimmed.split(separator: ".").count == 3
-    }
-
-    private func hasCustomCookieHeader(_ headersRaw: String) -> Bool {
-        let lower = headersRaw.lowercased()
-        return lower.contains("\"cookie\"") || lower.contains("oasis-token")
     }
 
     private func nestedVal(_ any: Any?) -> Double? {
@@ -1171,7 +1266,7 @@ public final class QuotaAPIClient: Sendable {
 
         if let w5h = parseMiniMaxWindow(
             model: model,
-            label: String(localized: "5小时"),
+            label: "5h",
             totalKey: "current_interval_total_count",
             countKey: "current_interval_usage_count",
             remainsPercentKey: "current_interval_remaining_percent",
@@ -1253,7 +1348,7 @@ public final class QuotaAPIClient: Sendable {
         return QuotaWindow(
             label: label,
             usedPercent: usedPct,
-            remainingText: String(localized: "余 \(remPct)%"),
+            remainingText: "\(remPct)%",
             detailText: detailParts.joined(separator: " · "),
             resetDate: resetDate
         )
@@ -1280,9 +1375,9 @@ public final class QuotaAPIClient: Sendable {
             let usedPct = computePercent(used: used, remaining: remaining, total: total)
             let remText: String
             if let usedPct {
-                remText = String(localized: "余 \(max(0, 100 - Int(usedPct.rounded())))%")
+                remText = "\(max(0, 100 - Int(usedPct.rounded())))%"
             } else if let remaining {
-                remText = String(localized: "余 \(formatCompactNumber(remaining))")
+                remText = "\(formatCompactNumber(remaining))"
             } else {
                 remText = String(localized: "正常")
             }
