@@ -16,12 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/app-main.png" alt="Main Window - Plan Quotas" width="48%" />
-  <img src="assets/app-balance.png" alt="Main Window - Balance" width="48%" />
-</p>
-
-<p align="center">
-  <img src="assets/app-onboarding.png" alt="Supported Providers" width="48%" />
+  <img src="assets/app-main.png" alt="Main Window" width="720" />
 </p>
 
 ### Supported Providers
@@ -78,12 +73,7 @@ xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration 
 </p>
 
 <p align="center">
-  <img src="assets/app-main.png" alt="主界面 - 额度窗口" width="48%" />
-  <img src="assets/app-balance.png" alt="主界面 - 账户余额" width="48%" />
-</p>
-
-<p align="center">
-  <img src="assets/app-onboarding.png" alt="支持的服务商列表" width="48%" />
+  <img src="assets/app-main.png" alt="主界面" width="720" />
 </p>
 
 ### 支持的服务商
