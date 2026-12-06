@@ -106,7 +106,7 @@ struct QuotaTimelineProvider: TimelineProvider {
         [
             AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, name: "OpenCode", provider: .opencode, quotaMode: .fiveHourWeeklyMonthly),
             AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, name: "DeepSeek", provider: .deepseek, quotaMode: .balance),
-            AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!, name: "GLM 智谱", provider: .glm, quotaMode: .fiveHourWeeklyMonthly),
+            AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!, name: String(localized: "GLM 智谱"), provider: .glm, quotaMode: .fiveHourWeeklyMonthly),
             AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!, name: "StepFun", provider: .stepfun, quotaMode: .monthly)
         ]
     }
@@ -114,20 +114,20 @@ struct QuotaTimelineProvider: TimelineProvider {
     static var sampleSnapshots: [UUID: QuotaSnapshot] {
         let ids = sampleAccounts.map(\.id)
         return [
-            ids[0]: QuotaSnapshot(accountId: ids[0], status: .ok, primaryHeadline: "5小时 余 78%", windows: [
-                QuotaWindow(label: "5小时", usedPercent: 22, remainingText: "余 78%"),
-                QuotaWindow(label: "本周", usedPercent: 45, remainingText: "余 55%"),
-                QuotaWindow(label: "本月", usedPercent: 31, remainingText: "余 69%")
+            ids[0]: QuotaSnapshot(accountId: ids[0], status: .ok, primaryHeadline: String(localized: "5小时 余 78%"), windows: [
+                QuotaWindow(label: String(localized: "5小时"), usedPercent: 22, remainingText: String(localized: "余 78%")),
+                QuotaWindow(label: String(localized: "本周"), usedPercent: 45, remainingText: String(localized: "余 55%")),
+                QuotaWindow(label: String(localized: "本月"), usedPercent: 31, remainingText: String(localized: "余 69%"))
             ]),
             ids[1]: QuotaSnapshot(accountId: ids[1], status: .ok, primaryHeadline: "¥110.00", windows: [
-                QuotaWindow(label: "余额", remainingText: "¥110.00")
+                QuotaWindow(label: String(localized: "余额"), remainingText: "¥110.00")
             ]),
-            ids[2]: QuotaSnapshot(accountId: ids[2], status: .ok, primaryHeadline: "5小时 余 58%", windows: [
-                QuotaWindow(label: "5小时", usedPercent: 42, remainingText: "余 58%"),
-                QuotaWindow(label: "本周", usedPercent: 18, remainingText: "余 82%")
+            ids[2]: QuotaSnapshot(accountId: ids[2], status: .ok, primaryHeadline: String(localized: "5小时 余 58%"), windows: [
+                QuotaWindow(label: String(localized: "5小时"), usedPercent: 42, remainingText: String(localized: "余 58%")),
+                QuotaWindow(label: String(localized: "本周"), usedPercent: 18, remainingText: String(localized: "余 82%"))
             ]),
-            ids[3]: QuotaSnapshot(accountId: ids[3], status: .ok, primaryHeadline: "余 85%", windows: [
-                QuotaWindow(label: "本月", usedPercent: 15, remainingText: "余 85%")
+            ids[3]: QuotaSnapshot(accountId: ids[3], status: .ok, primaryHeadline: String(localized: "余 85%"), windows: [
+                QuotaWindow(label: String(localized: "本月"), usedPercent: 15, remainingText: String(localized: "余 85%"))
             ])
         ]
     }
@@ -166,9 +166,9 @@ struct QuotaWidgetEntryView: View {
             Image(systemName: "key.fill")
                 .font(.title2)
                 .foregroundStyle(.secondary)
-            Text("暂未配置 Token")
+            Text(String(localized: "暂未配置 Token"))
                 .font(.caption.bold())
-            Text("打开「AI额度助手」App 添加")
+            Text(String(localized: "打开「AI额度助手」App 添加"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -181,7 +181,7 @@ struct QuotaWidgetEntryView: View {
     private var smallView: some View {
         let smallUpdatedAt = entry.accounts.first.flatMap { entry.snapshots[$0.id]?.updatedAt } ?? entry.latestUpdatedAt
         return VStack(alignment: .leading, spacing: 6) {
-            headerBar(title: "Plan 额度", relativeTo: smallUpdatedAt)
+            headerBar(title: String(localized: "Plan 额度"), relativeTo: smallUpdatedAt)
 
             if let first = entry.accounts.first {
                 let snap = entry.snapshots[first.id]
@@ -199,7 +199,7 @@ struct QuotaWidgetEntryView: View {
                         CompactWindowRow(window: win, accent: first.provider.accentColor)
                     }
                 } else {
-                    Text(snap?.primaryHeadline ?? "等待刷新")
+                    Text(snap?.primaryHeadline ?? String(localized: "等待刷新"))
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(snap?.isError == true ? .red : .primary)
                         .lineLimit(1)
@@ -232,7 +232,7 @@ struct QuotaWidgetEntryView: View {
 
     private var mediumView: some View {
         VStack(alignment: .leading, spacing: 6) {
-            headerBar(title: "AI额度助手")
+            headerBar(title: String(localized: "AI额度助手"))
 
             ForEach(entry.accounts.prefix(3)) { account in
                 AccountWidgetRow(account: account, snapshot: entry.snapshots[account.id])
@@ -243,9 +243,9 @@ struct QuotaWidgetEntryView: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 4) {
-                Text("更新于 \(entry.latestUpdatedAt.formatted(date: .omitted, time: .shortened))")
+                Text(String(localized: "更新于 \(entry.latestUpdatedAt.formatted(date: .omitted, time: .shortened))"))
                 Text("·")
-                Text("\(Text(entry.latestUpdatedAt, style: .relative))前")
+                relativeAgoText(entry.latestUpdatedAt)
                 Spacer()
             }
             .font(.system(size: 9).monospacedDigit())
@@ -257,7 +257,7 @@ struct QuotaWidgetEntryView: View {
 
     private var largeView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            headerBar(title: "AI额度助手总览")
+            headerBar(title: String(localized: "AI额度助手总览"))
 
             ForEach(entry.accounts.prefix(6)) { account in
                 AccountWidgetRow(account: account, snapshot: entry.snapshots[account.id], showDetail: true)
@@ -269,12 +269,12 @@ struct QuotaWidgetEntryView: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 4) {
-                Text("更新于 \(entry.latestUpdatedAt.formatted(date: .omitted, time: .shortened))")
+                Text(String(localized: "更新于 \(entry.latestUpdatedAt.formatted(date: .omitted, time: .shortened))"))
                 Text("·")
-                Text("\(Text(entry.latestUpdatedAt, style: .relative))前")
+                relativeAgoText(entry.latestUpdatedAt)
                 Spacer()
                 if entry.accounts.count > 6 {
-                    Text("+\(entry.accounts.count - 6) 个")
+                    Text(String(localized: "+\(entry.accounts.count - 6) 个"))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -293,7 +293,7 @@ struct QuotaWidgetEntryView: View {
                 .lineLimit(1)
             Spacer()
             if let updatedAt {
-                Text("\(Text(updatedAt, style: .relative))前")
+                relativeAgoText(updatedAt)
                     .font(.system(size: 9).monospacedDigit())
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
@@ -305,6 +305,11 @@ struct QuotaWidgetEntryView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    private func relativeAgoText(_ date: Date) -> Text {
+        let suffix = Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? " ago" : "前"
+        return Text(date, style: .relative) + Text(suffix)
     }
 }
 
@@ -325,7 +330,7 @@ struct AccountWidgetRow: View {
                 Text(account.name)
                     .font(.caption.bold())
                     .lineLimit(1)
-                Text("\(account.quotaMode.shortTag) · 每\(account.refreshIntervalMinutes)m")
+                Text(String(localized: "\(account.quotaMode.shortTag) · 每\(account.refreshIntervalMinutes)m"))
                     .font(.system(size: 9))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -403,7 +408,7 @@ struct AccountWidgetRow: View {
                     }
                 }
             } else {
-                Text("未查询")
+                Text(String(localized: "未查询"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -413,24 +418,28 @@ struct AccountWidgetRow: View {
 
     private func widgetResetText(_ date: Date) -> String {
         let diff = Int(date.timeIntervalSinceNow)
-        if diff <= 0 { return "即将重置" }
+        if diff <= 0 { return String(localized: "即将重置") }
         let hours = diff / 3600
         let mins = (diff % 3600) / 60
         if hours >= 24 {
             let days = hours / 24
             let remHours = hours % 24
-            return remHours > 0 ? "\(days)天\(remHours)h重置" : "\(days)天重置"
+            return remHours > 0 ? String(localized: "\(days)天\(remHours)h重置") : String(localized: "\(days)天重置")
         }
         if hours > 0 {
-            return "\(hours)h\(mins)m重置"
+            return String(localized: "\(hours)h\(mins)m重置")
         }
-        return "\(max(1, mins))m重置"
+        return String(localized: "\(max(1, mins))m重置")
     }
 
     private func compactBalanceDetail(_ detail: String?, multiColumn: Bool) -> String? {
         guard let detail, !detail.isEmpty else { return nil }
-        if multiColumn, let range = detail.range(of: "赠送 ") {
-            return String(detail[range.lowerBound...])
+        if multiColumn {
+            for marker in [String(localized: "赠送 "), "赠送 ", "Bonus "] {
+                if let range = detail.range(of: marker) {
+                    return String(detail[range.lowerBound...])
+                }
+            }
         }
         return detail
     }
@@ -502,8 +511,8 @@ struct QuotaWidget: Widget {
         StaticConfiguration(kind: kind, provider: QuotaTimelineProvider()) { entry in
             QuotaWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("AI额度助手")
-        .description("实时查看 OpenCode、StepFun、DeepSeek、Command Code、Grok、GLM、MiniMax、小米 MiMo 的 Plan 额度与余额。")
+        .configurationDisplayName(String(localized: "AI额度助手"))
+        .description(String(localized: "实时查看 OpenCode、StepFun、DeepSeek、Command Code、Grok、GLM、MiniMax、小米 MiMo 的 Plan 额度与余额。"))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

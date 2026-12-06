@@ -19,13 +19,13 @@ public enum ProviderType: String, Codable, CaseIterable, Identifiable, Sendable 
     public var displayName: String {
         switch self {
         case .opencode: return "OpenCode"
-        case .stepfun: return "StepFun 阶跃星辰"
+        case .stepfun: return String(localized: "StepFun 阶跃星辰")
         case .deepseek: return "DeepSeek"
         case .commandCode: return "Command Code"
         case .grok: return "Grok (xAI)"
-        case .glm: return "GLM 智谱"
+        case .glm: return String(localized: "GLM 智谱")
         case .minimax: return "MiniMax"
-        case .mimo: return "小米 MiMo"
+        case .mimo: return String(localized: "小米 MiMo")
         }
     }
 
@@ -38,7 +38,7 @@ public enum ProviderType: String, Codable, CaseIterable, Identifiable, Sendable 
         case .grok: return "Grok"
         case .glm: return "GLM"
         case .minimax: return "MiniMax"
-        case .mimo: return "小米 MiMo"
+        case .mimo: return String(localized: "小米 MiMo")
         }
     }
 
@@ -146,13 +146,13 @@ public enum ProviderType: String, Codable, CaseIterable, Identifiable, Sendable 
     public var tokenPlaceholder: String {
         switch self {
         case .opencode: return "OpenCode Go API Key (Bearer)"
-        case .stepfun: return "StepFun API Key 或 Oasis-Token"
+        case .stepfun: return String(localized: "StepFun API Key 或 Oasis-Token")
         case .deepseek: return "DeepSeek API Key (sk-...)"
         case .commandCode: return "Command Code API Key (cmd_... / user_...)"
         case .grok: return "xAI Management API Key"
-        case .glm: return "智谱 API Key (无需 Bearer 前缀)"
+        case .glm: return String(localized: "智谱 API Key (无需 Bearer 前缀)")
         case .minimax: return "MiniMax Coding Plan API Key (sk-cp-...)"
-        case .mimo: return "MiMo Token Plan (tp-...) 或余额 Key (sk-...)"
+        case .mimo: return String(localized: "MiMo Token Plan (tp-...) 或余额 Key (sk-...)")
         }
     }
 
@@ -177,19 +177,19 @@ public enum QuotaMode: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .fiveHourWeeklyMonthly: return "5小时 / 周 / 月"
-        case .balance: return "余额"
-        case .weeklyMonthly: return "周 / 月"
-        case .monthly: return "月"
+        case .fiveHourWeeklyMonthly: return String(localized: "5小时 / 周 / 月")
+        case .balance: return String(localized: "余额")
+        case .weeklyMonthly: return String(localized: "周 / 月")
+        case .monthly: return String(localized: "月")
         }
     }
 
     public var shortTag: String {
         switch self {
-        case .fiveHourWeeklyMonthly: return "5h·周·月"
-        case .balance: return "余额"
-        case .weeklyMonthly: return "周·月"
-        case .monthly: return "月"
+        case .fiveHourWeeklyMonthly: return String(localized: "5h·周·月")
+        case .balance: return String(localized: "余额")
+        case .weeklyMonthly: return String(localized: "周·月")
+        case .monthly: return String(localized: "月")
         }
     }
 }

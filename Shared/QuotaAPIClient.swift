@@ -37,7 +37,7 @@ public final class QuotaAPIClient: Sendable {
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .unconfigured,
-                primaryHeadline: "未配置 Token",
+                primaryHeadline: String(localized: "未配置 Token"),
                 windows: []
             )
         }
@@ -58,7 +58,7 @@ public final class QuotaAPIClient: Sendable {
                 return QuotaSnapshot(
                     accountId: account.id,
                     status: .error(errDetail),
-                    primaryHeadline: "请求失败 (\(statusCode))",
+                    primaryHeadline: String(localized: "请求失败 (\(statusCode))"),
                     windows: [],
                     rawResponseSnippet: rawSnippet
                 )
@@ -70,7 +70,7 @@ public final class QuotaAPIClient: Sendable {
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .error(error.localizedDescription),
-                primaryHeadline: "连接错误",
+                primaryHeadline: String(localized: "连接错误"),
                 windows: []
             )
         }
@@ -101,7 +101,7 @@ public final class QuotaAPIClient: Sendable {
                 let teamId = account.teamOrOrgId.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !teamId.isEmpty else {
                     throw NSError(domain: "QuotaAPIClient", code: 400, userInfo: [
-                        NSLocalizedDescriptionKey: "Grok 需要填写 Team ID"
+                        NSLocalizedDescriptionKey: String(localized: "Grok 需要填写 Team ID")
                     ])
                 }
                 if account.quotaMode == .monthly {
@@ -129,7 +129,7 @@ public final class QuotaAPIClient: Sendable {
 
         guard let url = URL(string: endpointString) else {
             throw NSError(domain: "QuotaAPIClient", code: 400, userInfo: [
-                NSLocalizedDescriptionKey: "无效的 URL: \(endpointString)"
+                NSLocalizedDescriptionKey: String(localized: "无效的 URL: \(endpointString)")
             ])
         }
 
@@ -213,7 +213,7 @@ public final class QuotaAPIClient: Sendable {
 
     private func parseDeepSeek(json: Any, account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
         guard let dict = json as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
         let isAvailable = dict["is_available"] as? Bool ?? true
         let infos = dict["balance_infos"] as? [[String: Any]] ?? []
@@ -222,10 +222,10 @@ public final class QuotaAPIClient: Sendable {
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .ok,
-                planName: isAvailable ? "可用" : "余额不足",
-                primaryHeadline: isAvailable ? "可用" : "余额不足",
+                planName: isAvailable ? String(localized: "可用") : String(localized: "余额不足"),
+                primaryHeadline: isAvailable ? String(localized: "可用") : String(localized: "余额不足"),
                 windows: [
-                    QuotaWindow(label: "余额", remainingText: isAvailable ? "正常" : "不足")
+                    QuotaWindow(label: String(localized: "余额"), remainingText: isAvailable ? String(localized: "正常") : String(localized: "不足"))
                 ],
                 rawResponseSnippet: rawSnippet
             )
@@ -255,10 +255,10 @@ public final class QuotaAPIClient: Sendable {
 
             headlineParts.append("\(symbol)\(total)")
             windows.append(QuotaWindow(
-                label: "余额 (\(currency))",
+                label: String(localized: "余额 (\(currency))"),
                 usedPercent: nil,
                 remainingText: "\(symbol)\(total)",
-                detailText: "充值 \(symbol)\(toppedUp) · 赠送 \(symbol)\(granted)"
+                detailText: String(localized: "充值 \(symbol)\(toppedUp) · 赠送 \(symbol)\(granted)")
             ))
         }
 
@@ -267,7 +267,7 @@ public final class QuotaAPIClient: Sendable {
         return QuotaSnapshot(
             accountId: account.id,
             status: .ok,
-            planName: isAvailable ? "状态正常" : "余额耗尽",
+            planName: isAvailable ? String(localized: "状态正常") : String(localized: "余额耗尽"),
             primaryHeadline: headline,
             windows: windows,
             rawResponseSnippet: rawSnippet
@@ -278,10 +278,10 @@ public final class QuotaAPIClient: Sendable {
 
     private func parseGLM(json: Any, account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
         guard let dict = json as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
         if let success = dict["success"] as? Bool, !success {
-            let msg = dict["msg"] as? String ?? "请求失败"
+            let msg = dict["msg"] as? String ?? String(localized: "请求失败")
             return errorSnapshot(account, msg, rawSnippet)
         }
 
@@ -301,34 +301,34 @@ public final class QuotaAPIClient: Sendable {
 
             let label: String
             switch unit {
-            case 3: label = "5小时"
-            case 6: label = "本周"
-            case 5, 7: label = "本月"
+            case 3: label = String(localized: "5小时")
+            case 6: label = String(localized: "本周")
+            case 5, 7: label = String(localized: "本月")
             default:
                 if typeStr.contains("TIME") {
-                    label = windows.isEmpty ? "5小时" : "本周"
+                    label = windows.isEmpty ? String(localized: "5小时") : String(localized: "本周")
                 } else if typeStr.contains("TOKEN") {
-                    label = "本月"
+                    label = String(localized: "本月")
                 } else {
-                    label = "额度"
+                    label = String(localized: "额度")
                 }
             }
 
             let pctInt = Int((percentage ?? 0).rounded())
             let remPct = max(0, 100 - pctInt)
-            let resetStr = nextReset.map { " · \(formatCountdown($0))重置" } ?? ""
+            let resetStr = nextReset.map { String(localized: " · \(formatCountdown($0))重置") } ?? ""
 
             windows.append(QuotaWindow(
                 label: label,
                 usedPercent: percentage,
-                remainingText: "余 \(remPct)%",
-                detailText: "已用 \(pctInt)%\(resetStr)",
+                remainingText: String(localized: "余 \(remPct)%"),
+                detailText: String(localized: "已用 \(pctInt)%\(resetStr)"),
                 resetDate: nextReset
             ))
         }
 
         let filtered = filterWindows(windows, for: account.quotaMode)
-        let headline = filtered.first.map { "\($0.label) \($0.remainingText)" } ?? "暂无限额数据"
+        let headline = filtered.first.map { "\($0.label) \($0.remainingText)" } ?? String(localized: "暂无限额数据")
         let levelStr = (dataObj["level"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let planName = (levelStr?.isEmpty == false) ? "GLM \(levelStr!.capitalized)" : "GLM Coding Plan"
 
@@ -346,7 +346,7 @@ public final class QuotaAPIClient: Sendable {
 
     private func parseStepFun(json: Any, account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
         guard let dict = json as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
 
         // Step Plan Dashboard (QueryStepPlanRateLimit)
@@ -361,12 +361,12 @@ public final class QuotaAPIClient: Sendable {
                     let usedPct = min(100, max(0, (1.0 - left5h) * 100.0))
                     let remPct = max(0, 100 - Int(usedPct.rounded()))
                     let reset = dateFromTimestamp(dict["five_hour_usage_reset_time"])
-                    let resetStr = reset.map { " · \(formatCountdown($0))重置" } ?? ""
+                    let resetStr = reset.map { String(localized: " · \(formatCountdown($0))重置") } ?? ""
                     windows.append(QuotaWindow(
-                        label: "5小时",
+                        label: String(localized: "5小时"),
                         usedPercent: usedPct,
-                        remainingText: "余 \(remPct)%",
-                        detailText: "已用 \(Int(usedPct.rounded()))%\(resetStr)",
+                        remainingText: String(localized: "余 \(remPct)%"),
+                        detailText: String(localized: "已用 \(Int(usedPct.rounded()))%\(resetStr)"),
                         resetDate: reset
                     ))
                 }
@@ -374,12 +374,12 @@ public final class QuotaAPIClient: Sendable {
                     let usedPct = min(100, max(0, (1.0 - left7d) * 100.0))
                     let remPct = max(0, 100 - Int(usedPct.rounded()))
                     let reset = dateFromTimestamp(dict["weekly_usage_reset_time"])
-                    let resetStr = reset.map { " · \(formatCountdown($0))重置" } ?? ""
+                    let resetStr = reset.map { String(localized: " · \(formatCountdown($0))重置") } ?? ""
                     windows.append(QuotaWindow(
-                        label: "本周",
+                        label: String(localized: "本周"),
                         usedPercent: usedPct,
-                        remainingText: "余 \(remPct)%",
-                        detailText: "已用 \(Int(usedPct.rounded()))%\(resetStr)",
+                        remainingText: String(localized: "余 \(remPct)%"),
+                        detailText: String(localized: "已用 \(Int(usedPct.rounded()))%\(resetStr)"),
                         resetDate: reset
                     ))
                 }
@@ -399,12 +399,12 @@ public final class QuotaAPIClient: Sendable {
                     let usedPct = min(100, max(0, (1.0 - leftRate) * 100.0))
                     let remPct = max(0, 100 - Int(usedPct.rounded()))
                     let reset = dateFromTimestamp(creditObj["subscription_credit_reset_time"])
-                    let resetStr = reset.map { " · \(formatCountdown($0))重置" } ?? ""
+                    let resetStr = reset.map { String(localized: " · \(formatCountdown($0))重置") } ?? ""
                     windows.append(QuotaWindow(
-                        label: "本月",
+                        label: String(localized: "本月"),
                         usedPercent: usedPct,
-                        remainingText: "余 \(remPct)%",
-                        detailText: "已用 \(Int(usedPct.rounded()))%\(resetStr)",
+                        remainingText: String(localized: "余 \(remPct)%"),
+                        detailText: String(localized: "已用 \(Int(usedPct.rounded()))%\(resetStr)"),
                         resetDate: reset
                     ))
                 }
@@ -432,14 +432,14 @@ public final class QuotaAPIClient: Sendable {
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .ok,
-                planName: "StepFun 账户",
+                planName: String(localized: "StepFun 账户"),
                 primaryHeadline: formatted,
                 windows: [
                     QuotaWindow(
-                        label: "余额",
+                        label: String(localized: "余额"),
                         usedPercent: nil,
                         remainingText: formatted,
-                        detailText: String(format: "现金 ¥%.2f · 代金券 ¥%.2f", cash, voucher)
+                        detailText: String(format: String(localized: "现金 ¥%.2f · 代金券 ¥%.2f"), cash, voucher)
                     )
                 ],
                 rawResponseSnippet: rawSnippet
@@ -475,22 +475,22 @@ public final class QuotaAPIClient: Sendable {
         let expireDate = dateFromTimestamp(dataObj["expire_at"] ?? dataObj["reset_at"] ?? dataObj["next_reset_time"])
         let remText: String
         if let remaining {
-            remText = String(format: "余 %.0f", remaining)
+            remText = String(format: String(localized: "余 %.0f"), remaining)
         } else if let usedPct {
-            remText = "余 \(max(0, 100 - Int(usedPct.rounded())))%"
+            remText = String(localized: "余 \(max(0, 100 - Int(usedPct.rounded())))%")
         } else {
-            remText = "正常"
+            remText = String(localized: "正常")
         }
 
         let detail: String? = {
             var parts: [String] = []
-            if let usedPct { parts.append("已用 \(Int(usedPct.rounded()))%") }
-            if let expireDate { parts.append("\(formatCountdown(expireDate))到期") }
+            if let usedPct { parts.append(String(localized: "已用 \(Int(usedPct.rounded()))%")) }
+            if let expireDate { parts.append(String(localized: "\(formatCountdown(expireDate))到期")) }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }()
 
         let window = QuotaWindow(
-            label: "本月",
+            label: String(localized: "本月"),
             usedPercent: usedPct,
             remainingText: remText,
             detailText: detail,
@@ -511,7 +511,7 @@ public final class QuotaAPIClient: Sendable {
 
     private func parseGrok(json: Any, account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
         guard let dict = json as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
 
         // xAI postpaid/invoice/preview returns {"coreInvoice": {...}, "effectiveSpendingLimit": {"val": "20000"}}
@@ -531,8 +531,8 @@ public final class QuotaAPIClient: Sendable {
                 let limitDollars = limitCents / 100.0
                 usedPct = min(100, max(0, (spentDollars / limitDollars) * 100.0))
                 let remDollars = max(0, limitDollars - spentDollars)
-                remText = String(format: "余 $%.2f", remDollars)
-                detail = String(format: "已用 $%.2f / 上限 $%.2f", spentDollars, limitDollars)
+                remText = String(format: String(localized: "余 $%.2f"), remDollars)
+                detail = String(format: String(localized: "已用 $%.2f / 上限 $%.2f"), spentDollars, limitDollars)
             }
 
             return QuotaSnapshot(
@@ -542,7 +542,7 @@ public final class QuotaAPIClient: Sendable {
                 primaryHeadline: remText,
                 windows: [
                     QuotaWindow(
-                        label: "本月账单",
+                        label: String(localized: "本月账单"),
                         usedPercent: usedPct,
                         remainingText: remText,
                         detailText: detail
@@ -573,7 +573,7 @@ public final class QuotaAPIClient: Sendable {
                 primaryHeadline: formatted,
                 windows: [
                     QuotaWindow(
-                        label: account.quotaMode == .monthly ? "本月账单" : "余额",
+                        label: account.quotaMode == .monthly ? String(localized: "本月账单") : String(localized: "余额"),
                         usedPercent: nil,
                         remainingText: formatted,
                         detailText: "Team: \(account.teamOrOrgId)"
@@ -590,7 +590,7 @@ public final class QuotaAPIClient: Sendable {
 
     private func parseWindowedPlan(json: Any, account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
         guard let root = json as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
 
         let dataObj = (root["data"] as? [String: Any])
@@ -604,13 +604,13 @@ public final class QuotaAPIClient: Sendable {
         let weeklyKeys = ["weekly", "week", "7d", "rolling_weekly"]
         let monthlyKeys = ["monthly", "month", "30d", "billing_cycle"]
 
-        if let w = extractWindow(from: dataObj, keys: fiveHourKeys, label: "5小时") {
+        if let w = extractWindow(from: dataObj, keys: fiveHourKeys, label: String(localized: "5小时")) {
             windows.append(w)
         }
-        if let w = extractWindow(from: dataObj, keys: weeklyKeys, label: "本周") {
+        if let w = extractWindow(from: dataObj, keys: weeklyKeys, label: String(localized: "本周")) {
             windows.append(w)
         }
-        if let w = extractWindow(from: dataObj, keys: monthlyKeys, label: "本月") {
+        if let w = extractWindow(from: dataObj, keys: monthlyKeys, label: String(localized: "本月")) {
             windows.append(w)
         }
 
@@ -639,8 +639,8 @@ public final class QuotaAPIClient: Sendable {
         if windows.isEmpty {
             if let balance = doubleValue(dataObj["balance"] ?? dataObj["credits"] ?? dataObj["remaining_credits"]) {
                 let formatted = String(format: "$%.2f", balance)
-                windows.append(QuotaWindow(label: "余额", remainingText: formatted))
-            } else if let w = parseWindowObject(dataObj, label: account.quotaMode == .monthly ? "本月" : "额度") {
+                windows.append(QuotaWindow(label: String(localized: "余额"), remainingText: formatted))
+            } else if let w = parseWindowObject(dataObj, label: account.quotaMode == .monthly ? String(localized: "本月") : String(localized: "额度")) {
                 windows.append(w)
             }
         }
@@ -651,7 +651,7 @@ public final class QuotaAPIClient: Sendable {
             ?? (dataObj["plan_name"] as? String)
             ?? account.provider.shortName
 
-        let headline = filtered.first.map { "\($0.label) \($0.remainingText)" } ?? "已连接"
+        let headline = filtered.first.map { "\($0.label) \($0.remainingText)" } ?? String(localized: "已连接")
 
         return QuotaSnapshot(
             accountId: account.id,
@@ -694,19 +694,19 @@ public final class QuotaAPIClient: Sendable {
         let remText: String
         if let pct {
             let rem = max(0, 100 - Int(pct.rounded()))
-            remText = "余 \(rem)%"
+            remText = String(localized: "余 \(rem)%")
         } else if let remaining {
-            remText = String(format: "余 %.2f", remaining)
+            remText = String(format: String(localized: "余 %.2f"), remaining)
         } else {
-            remText = "正常"
+            remText = String(localized: "正常")
         }
 
         var details: [String] = []
         if let pct {
-            details.append("已用 \(Int(pct.rounded()))%")
+            details.append(String(localized: "已用 \(Int(pct.rounded()))%"))
         }
         if let resetDate {
-            details.append("\(formatCountdown(resetDate))重置")
+            details.append(String(localized: "\(formatCountdown(resetDate))重置"))
         }
 
         return QuotaWindow(
@@ -737,18 +737,18 @@ public final class QuotaAPIClient: Sendable {
     private func normalizeWindowLabel(_ raw: String) -> String {
         let lower = raw.lowercased()
         if lower.contains("5h") || lower.contains("5_hour") || lower.contains("five") {
-            return "5小时"
+            return String(localized: "5小时")
         }
         if lower.contains("week") || lower.contains("7d") {
-            return "本周"
+            return String(localized: "本周")
         }
         if lower.contains("month") || lower.contains("30d") {
-            return "本月"
+            return String(localized: "本月")
         }
         if lower.contains("balance") || lower.contains("credit") {
-            return "余额"
+            return String(localized: "余额")
         }
-        return raw.isEmpty ? "额度" : raw
+        return raw.isEmpty ? String(localized: "额度") : raw
     }
 
     private func computePercent(used: Double?, remaining: Double?, total: Double?) -> Double? {
@@ -806,13 +806,13 @@ public final class QuotaAPIClient: Sendable {
 
     private func formatCountdown(_ date: Date) -> String {
         let diff = Int(date.timeIntervalSinceNow)
-        if diff <= 0 { return "即将" }
+        if diff <= 0 { return String(localized: "即将") }
         let hours = diff / 3600
         let mins = (diff % 3600) / 60
         if hours >= 24 {
             let days = hours / 24
             let remHours = hours % 24
-            return remHours > 0 ? "\(days)天\(remHours)h" : "\(days)天"
+            return remHours > 0 ? String(localized: "\(days)天\(remHours)h") : String(localized: "\(days)天")
         }
         if hours > 0 {
             return "\(hours)h\(mins)m"
@@ -854,7 +854,7 @@ public final class QuotaAPIClient: Sendable {
         }
 
         guard let creditsURL = URL(string: creditsURLString) else {
-            return errorSnapshot(account, "无效的 URL: \(creditsURLString)", nil)
+            return errorSnapshot(account, String(localized: "无效的 URL: \(creditsURLString)"), nil)
         }
 
         let creditsReq = makeCommandCodeRequest(url: creditsURL, token: token, customHeadersJSON: account.customHeadersJSON)
@@ -884,7 +884,7 @@ public final class QuotaAPIClient: Sendable {
                 return QuotaSnapshot(
                     accountId: account.id,
                     status: .error(errDetail),
-                    primaryHeadline: "请求失败 (\(statusCode))",
+                    primaryHeadline: String(localized: "请求失败 (\(statusCode))"),
                     windows: [],
                     rawResponseSnippet: rawSnippet
                 )
@@ -905,7 +905,7 @@ public final class QuotaAPIClient: Sendable {
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .error(error.localizedDescription),
-                primaryHeadline: "连接错误",
+                primaryHeadline: String(localized: "连接错误"),
                 windows: []
             )
         }
@@ -942,7 +942,7 @@ public final class QuotaAPIClient: Sendable {
         rawSnippet: String?
     ) -> QuotaSnapshot {
         guard let root = creditsJSON as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
 
         // Fallback if user pointed customEndpoint at a generic windowed usage endpoint
@@ -961,12 +961,12 @@ public final class QuotaAPIClient: Sendable {
         var windows: [QuotaWindow] = []
 
         if let fiveHour = windowLimits["fiveHour"] as? [String: Any],
-           let w = parseCommandCodeWindow(fiveHour, label: "5小时") {
+           let w = parseCommandCodeWindow(fiveHour, label: String(localized: "5小时")) {
             windows.append(w)
         }
 
         if let weekly = windowLimits["weekly"] as? [String: Any],
-           let w = parseCommandCodeWindow(weekly, label: "本周") {
+           let w = parseCommandCodeWindow(weekly, label: String(localized: "本周")) {
             windows.append(w)
         }
 
@@ -987,25 +987,25 @@ public final class QuotaAPIClient: Sendable {
             if let granted, granted > 0 {
                 let pct = min(100, max(0, ((granted - monthlyRem) / granted) * 100.0))
                 usedPct = pct
-                detailParts.append("已用 \(Int(pct.rounded()))%")
-                detailParts.append("余 \(formatCreditAmount(monthlyRem))/\(formatCreditAmount(granted))")
+                detailParts.append(String(localized: "已用 \(Int(pct.rounded()))%"))
+                detailParts.append(String(localized: "余 \(formatCreditAmount(monthlyRem))/\(formatCreditAmount(granted))"))
             } else {
-                detailParts.append("周期余 \(formatCreditAmount(monthlyRem)) cr")
+                detailParts.append(String(localized: "周期余 \(formatCreditAmount(monthlyRem)) cr"))
             }
 
             if let periodEnd {
-                detailParts.append("\(formatCountdown(periodEnd))重置")
+                detailParts.append(String(localized: "\(formatCountdown(periodEnd))重置"))
             }
 
             let remText: String
             if let usedPct {
-                remText = "余 \(max(0, 100 - Int(usedPct.rounded())))%"
+                remText = String(localized: "余 \(max(0, 100 - Int(usedPct.rounded())))%")
             } else {
                 remText = "\(formatCreditAmount(monthlyRem)) cr"
             }
 
             windows.append(QuotaWindow(
-                label: "本月",
+                label: String(localized: "本月"),
                 usedPercent: usedPct,
                 remainingText: remText,
                 detailText: detailParts.joined(separator: " · "),
@@ -1016,10 +1016,10 @@ public final class QuotaAPIClient: Sendable {
         if account.quotaMode == .balance || windows.isEmpty {
             let extra = purchasedRem + freeRem
             let detail = extra > 0
-                ? "月度 \(formatCreditAmount(monthlyRem ?? 0)) · 额外 \(formatCreditAmount(extra))"
-                : "月度 \(formatCreditAmount(monthlyRem ?? 0)) cr"
+                ? String(localized: "月度 \(formatCreditAmount(monthlyRem ?? 0)) · 额外 \(formatCreditAmount(extra))")
+                : String(localized: "月度 \(formatCreditAmount(monthlyRem ?? 0)) cr")
             windows.append(QuotaWindow(
-                label: "余额",
+                label: String(localized: "余额"),
                 usedPercent: nil,
                 remainingText: "\(formatCreditAmount(totalRem)) cr",
                 detailText: detail,
@@ -1055,16 +1055,16 @@ public final class QuotaAPIClient: Sendable {
         if cap > 0 {
             details.append("\(formatCreditAmount(used))/\(formatCreditAmount(cap)) cr")
         } else {
-            details.append("已用 \(formatCreditAmount(used)) cr")
+            details.append(String(localized: "已用 \(formatCreditAmount(used)) cr"))
         }
         if let resetDate {
-            details.append("\(formatCountdown(resetDate))重置")
+            details.append(String(localized: "\(formatCountdown(resetDate))重置"))
         }
 
         return QuotaWindow(
             label: label,
             usedPercent: pct,
-            remainingText: "余 \(remPct)%",
+            remainingText: String(localized: "余 \(remPct)%"),
             detailText: details.joined(separator: " · "),
             resetDate: resetDate
         )
@@ -1143,12 +1143,12 @@ public final class QuotaAPIClient: Sendable {
 
     private func parseMiniMax(json: Any, account: AccountConfig, rawSnippet: String?, endpointURL: String) -> QuotaSnapshot {
         guard let root = json as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
 
         if let baseResp = root["base_resp"] as? [String: Any],
            let code = intValue(baseResp["status_code"]), code != 0 {
-            let msg = (baseResp["status_msg"] as? String) ?? "MiniMax 错误 (\(code))"
+            let msg = (baseResp["status_msg"] as? String) ?? String(localized: "MiniMax 错误 (\(code))")
             return errorSnapshot(account, msg, rawSnippet)
         }
 
@@ -1171,7 +1171,7 @@ public final class QuotaAPIClient: Sendable {
 
         if let w5h = parseMiniMaxWindow(
             model: model,
-            label: "5小时",
+            label: String(localized: "5小时"),
             totalKey: "current_interval_total_count",
             countKey: "current_interval_usage_count",
             remainsPercentKey: "current_interval_remaining_percent",
@@ -1185,7 +1185,7 @@ public final class QuotaAPIClient: Sendable {
 
         if let w7d = parseMiniMaxWindow(
             model: model,
-            label: "本周",
+            label: String(localized: "本周"),
             totalKey: "current_weekly_total_count",
             countKey: "current_weekly_usage_count",
             remainsPercentKey: "current_weekly_remaining_percent",
@@ -1244,16 +1244,16 @@ public final class QuotaAPIClient: Sendable {
 
         let remPct = max(0, 100 - Int(usedPct.rounded()))
         if detailParts.isEmpty {
-            detailParts.append("已用 \(Int(usedPct.rounded()))%")
+            detailParts.append(String(localized: "已用 \(Int(usedPct.rounded()))%"))
         }
         if let resetDate {
-            detailParts.append("\(formatCountdown(resetDate))重置")
+            detailParts.append(String(localized: "\(formatCountdown(resetDate))重置"))
         }
 
         return QuotaWindow(
             label: label,
             usedPercent: usedPct,
-            remainingText: "余 \(remPct)%",
+            remainingText: String(localized: "余 \(remPct)%"),
             detailText: detailParts.joined(separator: " · "),
             resetDate: resetDate
         )
@@ -1263,7 +1263,7 @@ public final class QuotaAPIClient: Sendable {
 
     private func parseMiMo(json: Any, account: AccountConfig, rawSnippet: String?) -> QuotaSnapshot {
         guard let root = json as? [String: Any] else {
-            return errorSnapshot(account, "响应格式异常", rawSnippet)
+            return errorSnapshot(account, String(localized: "响应格式异常"), rawSnippet)
         }
 
         let dataObj = (root["data"] as? [String: Any]) ?? root
@@ -1280,30 +1280,30 @@ public final class QuotaAPIClient: Sendable {
             let usedPct = computePercent(used: used, remaining: remaining, total: total)
             let remText: String
             if let usedPct {
-                remText = "余 \(max(0, 100 - Int(usedPct.rounded())))%"
+                remText = String(localized: "余 \(max(0, 100 - Int(usedPct.rounded())))%")
             } else if let remaining {
-                remText = "余 \(formatCompactNumber(remaining))"
+                remText = String(localized: "余 \(formatCompactNumber(remaining))")
             } else {
-                remText = "正常"
+                remText = String(localized: "正常")
             }
 
             var details: [String] = []
             if let remaining, let total {
-                details.append("余 \(formatCompactNumber(remaining))/\(formatCompactNumber(total))")
+                details.append(String(localized: "余 \(formatCompactNumber(remaining))/\(formatCompactNumber(total))"))
             }
             if let resetDate {
-                details.append("\(formatCountdown(resetDate))重置")
+                details.append(String(localized: "\(formatCountdown(resetDate))重置"))
             }
 
-            let planTitle = planCode.map { "MiMo \($0.capitalized)" } ?? "小米 MiMo Token Plan"
+            let planTitle = planCode.map { "MiMo \($0.capitalized)" } ?? String(localized: "小米 MiMo Token Plan")
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .ok,
                 planName: planTitle,
-                primaryHeadline: "本月 \(remText)",
+                primaryHeadline: String(localized: "本月 \(remText)"),
                 windows: [
                     QuotaWindow(
-                        label: "本月",
+                        label: String(localized: "本月"),
                         usedPercent: usedPct,
                         remainingText: remText,
                         detailText: details.isEmpty ? nil : details.joined(separator: " · "),
@@ -1339,17 +1339,17 @@ public final class QuotaAPIClient: Sendable {
 
                 headlineParts.append("\(symbol)\(total)")
                 windows.append(QuotaWindow(
-                    label: "余额 (\(currency))",
+                    label: String(localized: "余额 (\(currency))"),
                     usedPercent: nil,
                     remainingText: "\(symbol)\(total)",
-                    detailText: "现金 \(symbol)\(cash) · 赠送 \(symbol)\(gift)"
+                    detailText: String(localized: "现金 \(symbol)\(cash) · 赠送 \(symbol)\(gift)")
                 ))
             }
 
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .ok,
-                planName: isAvailable ? "小米 MiMo 余额" : "余额不足",
+                planName: isAvailable ? String(localized: "小米 MiMo 余额") : String(localized: "余额不足"),
                 primaryHeadline: headlineParts.joined(separator: " · "),
                 windows: windows,
                 rawResponseSnippet: rawSnippet
@@ -1361,10 +1361,10 @@ public final class QuotaAPIClient: Sendable {
             return QuotaSnapshot(
                 accountId: account.id,
                 status: .ok,
-                planName: "小米 MiMo",
+                planName: String(localized: "小米 MiMo"),
                 primaryHeadline: formatted,
                 windows: [
-                    QuotaWindow(label: "余额", usedPercent: nil, remainingText: formatted)
+                    QuotaWindow(label: String(localized: "余额"), usedPercent: nil, remainingText: formatted)
                 ],
                 rawResponseSnippet: rawSnippet
             )
