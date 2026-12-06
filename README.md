@@ -1,63 +1,11 @@
-# AI Quota Widget (AI额度助手)
+# AI额度助手 (AI Quota Widget)
 
-[English](#english) | [中文](#中文)
-
----
-
-<a id="english"></a>
-## English
-
-**AI Quota Widget** is a native macOS app and Desktop Widget (built with SwiftUI + WidgetKit) for monitoring AI coding and LLM plan usage windows (5-hour / weekly / monthly) and account balances in one place.
-
-### Screenshots
+[中文](#中文) | [English](#english)
 
 <p align="center">
-  <img src="assets/widget.png" alt="macOS Desktop Widget" width="320" />
+  <img src="assets/widget.png" alt="macOS Desktop Widget" width="240" />
+  <img src="assets/app-main.png" alt="Main Window" width="560" />
 </p>
-
-<p align="center">
-  <img src="assets/app-main.png" alt="Main Window" width="720" />
-</p>
-
-### Supported Providers
-- **OpenCode**
-- **StepFun**
-- **DeepSeek**
-- **Command Code**
-- **Grok (xAI)**
-- **GLM (Zhipu)**
-- **MiniMax**
-- **Xiaomi MiMo**
-
-### Features
-- **Flexible Quota Views**: Supports 5-hour / weekly / monthly usage windows as well as balance tracking depending on the provider.
-- **Native macOS Widget**: Desktop widget powered by `WidgetKit` and `AppIntents` with interactive one-click refresh.
-- **Multi-Account & Custom Endpoints**: Manage multiple accounts, reorder or toggle them, set per-account refresh intervals, and configure custom endpoints or HTTP headers.
-- **Local Encrypted Storage**: Tokens and API keys are encrypted locally using `CryptoKit` (AES-GCM) inside the App Group container—no third-party backend involved.
-
-### Requirements
-- macOS 14.0 (Sonoma) or later
-- Xcode 16+ (Swift 6.0, only needed for building from source)
-
-### Installation (Prebuilt DMG)
-1. Download `AI-Quota-Widget.dmg` from [GitHub Releases](https://github.com/0xec/macos-ai-quota-widget/releases).
-2. Drag `AI额度助手.app` into `/Applications`.
-3. Since prebuilt releases are ad-hoc signed without an Apple Developer ID certificate, macOS Gatekeeper may show *"Apple could not verify AI额度助手.app is free of malware"* on first launch:
-   - **Option A (Terminal)**: Run:
-     ```bash
-     xattr -cr "/Applications/AI额度助手.app"
-     ```
-   - **Option B (System Settings)**: Click **Done**, then open **System Settings → Privacy & Security**, scroll down to Security, and click **Open Anyway**.
-
-### Build & Run
-1. Open `QuotaWidget.xcodeproj` in Xcode.
-2. Configure your signing team in **Signing & Capabilities** (or keep local ad-hoc signing for personal use).
-3. Select the `QuotaWidgetApp` scheme and run (`⌘R`), then add the widget from the macOS Widget Gallery.
-
-Or build from the command line:
-```bash
-xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration Release build
-```
 
 ---
 
@@ -65,16 +13,6 @@ xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration 
 ## 中文
 
 **AI额度助手** 是一款原生的 macOS 桌面小组件与额度管理工具（基于 SwiftUI + WidgetKit），用于集中查看多个 AI 编码与大模型服务的 Plan 用量窗口（5 小时 / 本周 / 本月）及账户余额。
-
-### 界面截图
-
-<p align="center">
-  <img src="assets/widget.png" alt="macOS 桌面小组件" width="320" />
-</p>
-
-<p align="center">
-  <img src="assets/app-main.png" alt="主界面" width="720" />
-</p>
 
 ### 支持的服务商
 - **OpenCode**
@@ -91,6 +29,7 @@ xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration 
 - **macOS 原生桌面小组件**：支持小组件实时展示与交互式一键刷新（基于 `WidgetKit` & `AppIntents`）。
 - **多账号与自定义配置**：支持添加多个账号、排序、启用/停用、自定义刷新间隔，以及自定义 API Endpoint 和请求头（Headers）。
 - **本地加密存储**：所有 Token / API Key 均在本地使用 `CryptoKit`（AES-GCM）加密后存储在 App Group 共享容器中，不经过任何第三方服务器。
+- **中英文自动适配**：支持简体中文与英文界面，应用名称、主窗口与桌面小组件随 macOS 系统语言自动切换。
 
 ### 环境要求
 - macOS 14.0 (Sonoma) 及以上
@@ -112,6 +51,54 @@ xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration 
 3. 选择 `QuotaWidgetApp` Scheme 并运行（`⌘R`），随后可在 macOS 桌面小组件中心添加 **AI额度助手** 小组件。
 
 也可以通过命令行构建 Release 版本：
+```bash
+xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration Release build
+```
+
+---
+
+<a id="english"></a>
+## English
+
+**AI Quota Widget** is a native macOS app and Desktop Widget (built with SwiftUI + WidgetKit) for monitoring AI coding and LLM plan usage windows (5-hour / weekly / monthly) and account balances in one place.
+
+### Supported Providers
+- **OpenCode**
+- **StepFun**
+- **DeepSeek**
+- **Command Code**
+- **Grok (xAI)**
+- **GLM (Zhipu)**
+- **MiniMax**
+- **Xiaomi MiMo**
+
+### Features
+- **Flexible Quota Views**: Supports 5-hour / weekly / monthly usage windows as well as balance tracking depending on the provider.
+- **Native macOS Widget**: Desktop widget powered by `WidgetKit` and `AppIntents` with interactive one-click refresh.
+- **Multi-Account & Custom Endpoints**: Manage multiple accounts, reorder or toggle them, set per-account refresh intervals, and configure custom endpoints or HTTP headers.
+- **Local Encrypted Storage**: Tokens and API keys are encrypted locally using `CryptoKit` (AES-GCM) inside the App Group container—no third-party backend involved.
+- **Bilingual UI**: Automatically switches between English and Simplified Chinese (including app name, main window, and desktop widgets) based on your macOS system language.
+
+### Requirements
+- macOS 14.0 (Sonoma) or later
+- Xcode 16+ (Swift 6.0, only needed for building from source)
+
+### Installation (Prebuilt DMG)
+1. Download `AI-Quota-Widget.dmg` from [GitHub Releases](https://github.com/0xec/macos-ai-quota-widget/releases).
+2. Drag `AI额度助手.app` into `/Applications`.
+3. Since prebuilt releases are ad-hoc signed without an Apple Developer ID certificate, macOS Gatekeeper may show *"Apple could not verify AI额度助手.app is free of malware"* on first launch:
+   - **Option A (Terminal)**: Run:
+     ```bash
+     xattr -cr "/Applications/AI额度助手.app"
+     ```
+   - **Option B (System Settings)**: Click **Done**, then open **System Settings → Privacy & Security**, scroll down to Security, and click **Open Anyway**.
+
+### Build & Run
+1. Open `QuotaWidget.xcodeproj` in Xcode.
+2. Configure your signing team in **Signing & Capabilities** (or keep local ad-hoc signing for personal use).
+3. Select the `QuotaWidgetApp` scheme and run (`⌘R`), then add the widget from the macOS Widget Gallery.
+
+Or build from the command line:
 ```bash
 xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration Release build
 ```
