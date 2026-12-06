@@ -1,0 +1,495 @@
+import WidgetKit
+import SwiftUI
+import AppIntents
+
+// MARK: - Interactive Refresh Intent
+
+struct RefreshQuotaIntent: AppIntent {
+    static let title: LocalizedStringResource = "刷新 Plan 额度"
+    static let description = IntentDescription("立即重新查询所有已启用的模型 Plan 额度。")
+
+    func perform() async throws -> some IntentResult {
+        let accounts = SharedStore.shared.loadAccounts()
+            .filter(\.isEnabled)
+            .sorted { $0.sortOrder < $1.sortOrder }
+        if !accounts.isEmpty {
+            let fetched = await QuotaAPIClient.shared.fetchAll(accounts: accounts)
+            var current = SharedStore.shared.loadSnapshots()
+            for (k, v) in fetched {
+                current[k] = v
+            }
+            SharedStore.shared.saveSnapshots(current)
+        }
+        return .result()
+    }
+}
+
+// MARK: - Timeline Entry
+
+struct QuotaWidgetEntry: TimelineEntry {
+    let date: Date
+    let accounts: [AccountConfig]
+    let snapshots: [UUID: QuotaSnapshot]
+
+    var latestUpdatedAt: Date {
+        accounts.compactMap { snapshots[$0.id]?.updatedAt }.max() ?? date
+    }
+}
+
+// MARK: - Timeline Provider
+
+struct QuotaTimelineProvider: TimelineProvider {
+    func placeholder(in context: Context) -> QuotaWidgetEntry {
+        QuotaWidgetEntry(
+            date: Date(),
+            accounts: Self.sampleAccounts,
+            snapshots: Self.sampleSnapshots
+        )
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (QuotaWidgetEntry) -> Void) {
+        let accounts = SharedStore.shared.loadAccounts()
+            .filter(\.isEnabled)
+            .sorted { $0.sortOrder < $1.sortOrder }
+        let snapshots = SharedStore.shared.loadSnapshots()
+        if accounts.isEmpty && context.isPreview {
+            completion(placeholder(in: context))
+            return
+        }
+        let lastUpdated = accounts.compactMap { snapshots[$0.id]?.updatedAt }.max() ?? Date()
+        completion(QuotaWidgetEntry(
+            date: lastUpdated,
+            accounts: accounts,
+            snapshots: snapshots
+        ))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<QuotaWidgetEntry>) -> Void) {
+        nonisolated(unsafe) let finish = completion
+        Task {
+            let accounts = SharedStore.shared.loadAccounts()
+                .filter(\.isEnabled)
+                .sorted { $0.sortOrder < $1.sortOrder }
+
+            let now = Date()
+            var snapshots = SharedStore.shared.loadSnapshots()
+            let dueAccounts = accounts.filter { account in
+                guard let snap = snapshots[account.id] else { return true }
+                let interval = TimeInterval(max(5, account.refreshIntervalMinutes) * 60)
+                return now.timeIntervalSince(snap.updatedAt) >= max(0, interval - 30)
+            }
+            if !dueAccounts.isEmpty {
+                let fetched = await QuotaAPIClient.shared.fetchAll(accounts: dueAccounts)
+                for (id, snap) in fetched {
+                    snapshots[id] = snap
+                }
+                SharedStore.shared.saveSnapshots(snapshots)
+            }
+
+            let afterFetchNow = Date()
+            let entry = QuotaWidgetEntry(
+                date: afterFetchNow,
+                accounts: accounts,
+                snapshots: snapshots
+            )
+            let nextDue = accounts.map { account -> Date in
+                let base = snapshots[account.id]?.updatedAt ?? afterFetchNow
+                let interval = TimeInterval(max(5, account.refreshIntervalMinutes) * 60)
+                return base.addingTimeInterval(interval)
+            }.min() ?? afterFetchNow.addingTimeInterval(900)
+            let nextUpdate = max(afterFetchNow.addingTimeInterval(60), nextDue)
+            finish(Timeline(entries: [entry], policy: .after(nextUpdate)))
+        }
+    }
+
+    static var sampleAccounts: [AccountConfig] {
+        [
+            AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, name: "OpenCode", provider: .opencode, quotaMode: .fiveHourWeeklyMonthly),
+            AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, name: "DeepSeek", provider: .deepseek, quotaMode: .balance),
+            AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!, name: "GLM 智谱", provider: .glm, quotaMode: .fiveHourWeeklyMonthly),
+            AccountConfig(id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!, name: "StepFun", provider: .stepfun, quotaMode: .monthly)
+        ]
+    }
+
+    static var sampleSnapshots: [UUID: QuotaSnapshot] {
+        let ids = sampleAccounts.map(\.id)
+        return [
+            ids[0]: QuotaSnapshot(accountId: ids[0], status: .ok, primaryHeadline: "5小时 余 78%", windows: [
+                QuotaWindow(label: "5小时", usedPercent: 22, remainingText: "余 78%"),
+                QuotaWindow(label: "本周", usedPercent: 45, remainingText: "余 55%"),
+                QuotaWindow(label: "本月", usedPercent: 31, remainingText: "余 69%")
+            ]),
+            ids[1]: QuotaSnapshot(accountId: ids[1], status: .ok, primaryHeadline: "¥110.00", windows: [
+                QuotaWindow(label: "余额", remainingText: "¥110.00")
+            ]),
+            ids[2]: QuotaSnapshot(accountId: ids[2], status: .ok, primaryHeadline: "5小时 余 58%", windows: [
+                QuotaWindow(label: "5小时", usedPercent: 42, remainingText: "余 58%"),
+                QuotaWindow(label: "本周", usedPercent: 18, remainingText: "余 82%")
+            ]),
+            ids[3]: QuotaSnapshot(accountId: ids[3], status: .ok, primaryHeadline: "余 85%", windows: [
+                QuotaWindow(label: "本月", usedPercent: 15, remainingText: "余 85%")
+            ])
+        ]
+    }
+}
+
+// MARK: - Widget View
+
+struct QuotaWidgetEntryView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: QuotaWidgetEntry
+
+    var body: some View {
+        Group {
+            if entry.accounts.isEmpty {
+                emptyState
+            } else {
+                switch family {
+                case .systemSmall:
+                    smallView
+                case .systemMedium:
+                    mediumView
+                case .systemLarge:
+                    largeView
+                default:
+                    mediumView
+                }
+            }
+        }
+        .containerBackground(.fill.tertiary, for: .widget)
+    }
+
+    // MARK: Empty State
+
+    private var emptyState: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "key.fill")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+            Text("暂未配置 Token")
+                .font(.caption.bold())
+            Text("打开「AI额度助手」App 添加")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding()
+    }
+
+    // MARK: Small Widget (1-2 accounts)
+
+    private var smallView: some View {
+        let smallUpdatedAt = entry.accounts.first.flatMap { entry.snapshots[$0.id]?.updatedAt } ?? entry.latestUpdatedAt
+        return VStack(alignment: .leading, spacing: 6) {
+            headerBar(title: "Plan 额度", relativeTo: smallUpdatedAt)
+
+            if let first = entry.accounts.first {
+                let snap = entry.snapshots[first.id]
+                HStack(spacing: 5) {
+                    ProviderIconView(provider: first.provider, size: 14)
+                        .foregroundStyle(first.provider.accentColor)
+                    Text(first.name)
+                        .font(.caption.bold())
+                        .lineLimit(1)
+                    Spacer()
+                }
+
+                if let snap, !snap.windows.isEmpty {
+                    ForEach(snap.windows.prefix(3)) { win in
+                        CompactWindowRow(window: win, accent: first.provider.accentColor)
+                    }
+                } else {
+                    Text(snap?.primaryHeadline ?? "等待刷新")
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(snap?.isError == true ? .red : .primary)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if entry.accounts.count > 1 {
+                let second = entry.accounts[1]
+                let snap2 = entry.snapshots[second.id]
+                Divider()
+                HStack(spacing: 4) {
+                    ProviderIconView(provider: second.provider, size: 11)
+                        .foregroundStyle(second.provider.accentColor)
+                    Text(second.name)
+                        .font(.caption2)
+                        .lineLimit(1)
+                    Spacer()
+                    Text(snap2?.primaryHeadline ?? "...")
+                        .font(.caption2.bold().monospacedDigit())
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
+    // MARK: Medium Widget (up to 3 accounts)
+
+    private var mediumView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            headerBar(title: "AI额度助手")
+
+            ForEach(entry.accounts.prefix(3)) { account in
+                AccountWidgetRow(account: account, snapshot: entry.snapshots[account.id])
+                if account.id != entry.accounts.prefix(3).last?.id {
+                    Divider().opacity(0.5)
+                }
+            }
+            Spacer(minLength: 0)
+
+            HStack(spacing: 4) {
+                Text("更新于 \(entry.latestUpdatedAt.formatted(date: .omitted, time: .shortened))")
+                Text("·")
+                Text("\(Text(entry.latestUpdatedAt, style: .relative))前")
+                Spacer()
+            }
+            .font(.system(size: 9).monospacedDigit())
+            .foregroundStyle(.tertiary)
+        }
+    }
+
+    // MARK: Large Widget (up to 6 accounts)
+
+    private var largeView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            headerBar(title: "AI额度助手总览")
+
+            ForEach(entry.accounts.prefix(6)) { account in
+                AccountWidgetRow(account: account, snapshot: entry.snapshots[account.id], showDetail: true)
+                if account.id != entry.accounts.prefix(6).last?.id {
+                    Divider().opacity(0.5)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 4) {
+                Text("更新于 \(entry.latestUpdatedAt.formatted(date: .omitted, time: .shortened))")
+                Text("·")
+                Text("\(Text(entry.latestUpdatedAt, style: .relative))前")
+                Spacer()
+                if entry.accounts.count > 6 {
+                    Text("+\(entry.accounts.count - 6) 个")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(.tertiary)
+        }
+    }
+
+    // MARK: Header Bar with Interactive Refresh
+
+    private func headerBar(title: String, relativeTo updatedAt: Date? = nil) -> some View {
+        HStack(spacing: 4) {
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Spacer()
+            if let updatedAt {
+                Text("\(Text(updatedAt, style: .relative))前")
+                    .font(.system(size: 9).monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+            Button(intent: RefreshQuotaIntent()) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+// MARK: - Widget Subviews
+
+struct AccountWidgetRow: View {
+    let account: AccountConfig
+    let snapshot: QuotaSnapshot?
+    var showDetail: Bool = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProviderIconView(provider: account.provider, size: 15)
+                .foregroundStyle(account.provider.accentColor)
+                .frame(width: 18)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(account.name)
+                    .font(.caption.bold())
+                    .lineLimit(1)
+                Text("\(account.quotaMode.shortTag) · 每\(account.refreshIntervalMinutes)m")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(width: 78, alignment: .leading)
+
+            Spacer(minLength: 4)
+
+            if let snapshot {
+                if snapshot.isError {
+                    Text(snapshot.primaryHeadline)
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                        .lineLimit(1)
+                } else if snapshot.windows.isEmpty {
+                    Text(snapshot.primaryHeadline)
+                        .font(.caption.bold().monospacedDigit())
+                } else if account.quotaMode == .balance || snapshot.windows.allSatisfy({ $0.usedPercent == nil }) {
+                    HStack(spacing: 10) {
+                        ForEach(snapshot.windows.prefix(3)) { win in
+                            VStack(alignment: .trailing, spacing: 1) {
+                                Text(win.remainingText)
+                                    .font(.subheadline.bold().monospacedDigit())
+                                    .foregroundStyle(account.provider.accentColor)
+                                    .lineLimit(1)
+                                if let detail = compactBalanceDetail(win.detailText, multiColumn: snapshot.windows.count > 1 || !showDetail) {
+                                    Text(detail)
+                                        .font(.system(size: 9).monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        ForEach(snapshot.windows.prefix(3)) { win in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 3) {
+                                    Text(win.label)
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(.secondary)
+                                    Text(win.remainingText)
+                                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                                        .foregroundStyle(win.statusColor)
+                                }
+                                if let pct = win.usedPercent {
+                                    WidgetProgressBar(usedPercent: pct, color: win.statusColor)
+                                }
+                                if showDetail, let reset = win.resetDate {
+                                    Text(widgetResetText(reset))
+                                        .font(.system(size: 8.5).monospacedDigit())
+                                        .foregroundStyle(.tertiary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .frame(minWidth: 52, maxWidth: 80)
+                        }
+                    }
+                }
+            } else {
+                Text("未查询")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func widgetResetText(_ date: Date) -> String {
+        let diff = Int(date.timeIntervalSinceNow)
+        if diff <= 0 { return "即将重置" }
+        let hours = diff / 3600
+        let mins = (diff % 3600) / 60
+        if hours >= 24 {
+            let days = hours / 24
+            let remHours = hours % 24
+            return remHours > 0 ? "\(days)天\(remHours)h重置" : "\(days)天重置"
+        }
+        if hours > 0 {
+            return "\(hours)h\(mins)m重置"
+        }
+        return "\(max(1, mins))m重置"
+    }
+
+    private func compactBalanceDetail(_ detail: String?, multiColumn: Bool) -> String? {
+        guard let detail, !detail.isEmpty else { return nil }
+        if multiColumn, let range = detail.range(of: "赠送 ") {
+            return String(detail[range.lowerBound...])
+        }
+        return detail
+    }
+}
+
+struct CompactWindowRow: View {
+    let window: QuotaWindow
+    let accent: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(window.label)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(window.remainingText)
+                    .font(.caption2.bold().monospacedDigit())
+                    .foregroundStyle(window.usedPercent == nil ? accent : window.statusColor)
+            }
+            if let pct = window.usedPercent {
+                WidgetProgressBar(usedPercent: pct, color: window.statusColor)
+            } else if let detail = window.detailText, !detail.isEmpty {
+                Text(detail)
+                    .font(.system(size: 9).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+    }
+}
+
+struct WidgetProgressBar: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let usedPercent: Double
+    let color: Color
+
+    var body: some View {
+        let clamped = min(100, max(0, usedPercent)) / 100.0
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(renderingMode == .fullColor ? 0.14 : 0.16))
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(Color.primary.opacity(0.22), lineWidth: 0.5)
+                    )
+                if clamped > 0 {
+                    Capsule()
+                        .fill(renderingMode == .fullColor ? color : Color.primary.opacity(0.92))
+                        .frame(width: max(4, geo.size.width * clamped))
+                }
+            }
+        }
+        .frame(height: 5)
+    }
+}
+
+// MARK: - Widget Definition & Bundle
+
+struct QuotaWidget: Widget {
+    let kind: String = "QuotaWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: QuotaTimelineProvider()) { entry in
+            QuotaWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("AI额度助手")
+        .description("实时查看 OpenCode、StepFun、DeepSeek、Command Code、Grok、GLM、MiniMax、小米 MiMo 的 Plan 额度与余额。")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+@main
+struct QuotaWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        QuotaWidget()
+    }
+}

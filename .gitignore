@@ -1,0 +1,48 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Build & Distribution Artifacts
+build/
+DerivedData/
+dist/
+*.app
+*.appex
+*.dmg
+*.pkg
+*.ipa
+*.zip
+*.xcarchive
+*.dSYM
+*.dSYM.zip
+
+# Xcode User Data & Temporary Files
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+project.xcworkspace/xcuserdata/
+project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+
+# Swift Package Manager
+.build/
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+
+# Logs, Temp & Editor Files
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
