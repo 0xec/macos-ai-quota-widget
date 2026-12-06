@@ -202,6 +202,8 @@ struct QuotaWidgetEntryView: View {
                     Text(snap?.primaryHeadline ?? "等待刷新")
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(snap?.isError == true ? .red : .primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
             }
 
@@ -288,6 +290,7 @@ struct QuotaWidgetEntryView: View {
             Text(title)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
             Spacer()
             if let updatedAt {
                 Text("\(Text(updatedAt, style: .relative))前")
@@ -313,7 +316,7 @@ struct AccountWidgetRow: View {
     var showDetail: Bool = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ProviderIconView(provider: account.provider, size: 15)
                 .foregroundStyle(account.provider.accentColor)
                 .frame(width: 18)
@@ -330,7 +333,7 @@ struct AccountWidgetRow: View {
             }
             .frame(width: 78, alignment: .leading)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
 
             if let snapshot {
                 if snapshot.isError {
@@ -341,6 +344,8 @@ struct AccountWidgetRow: View {
                 } else if snapshot.windows.isEmpty {
                     Text(snapshot.primaryHeadline)
                         .font(.caption.bold().monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 } else if account.quotaMode == .balance || snapshot.windows.allSatisfy({ $0.usedPercent == nil }) {
                     HStack(spacing: 10) {
                         ForEach(snapshot.windows.prefix(3)) { win in
@@ -349,6 +354,7 @@ struct AccountWidgetRow: View {
                                     .font(.subheadline.bold().monospacedDigit())
                                     .foregroundStyle(account.provider.accentColor)
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                                 if let detail = compactBalanceDetail(win.detailText, multiColumn: snapshot.windows.count > 1 || !showDetail) {
                                     Text(detail)
                                         .font(.system(size: 9).monospacedDigit())
@@ -360,28 +366,39 @@ struct AccountWidgetRow: View {
                         }
                     }
                 } else {
-                    HStack(spacing: 8) {
+                    HStack(alignment: .top, spacing: 6) {
                         ForEach(snapshot.windows.prefix(3)) { win in
                             VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 3) {
+                                HStack(spacing: 2) {
                                     Text(win.label)
                                         .font(.system(size: 9))
                                         .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
                                     Text(win.remainingText)
                                         .font(.system(size: 10, weight: .semibold).monospacedDigit())
                                         .foregroundStyle(win.statusColor)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
                                 }
                                 if let pct = win.usedPercent {
                                     WidgetProgressBar(usedPercent: pct, color: win.statusColor)
                                 }
-                                if showDetail, let reset = win.resetDate {
-                                    Text(widgetResetText(reset))
-                                        .font(.system(size: 8.5).monospacedDigit())
-                                        .foregroundStyle(.tertiary)
-                                        .lineLimit(1)
+                                if showDetail {
+                                    if let reset = win.resetDate {
+                                        Text(widgetResetText(reset))
+                                            .font(.system(size: 8.5).monospacedDigit())
+                                            .foregroundStyle(.tertiary)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.8)
+                                    } else {
+                                        Text(" ")
+                                            .font(.system(size: 8.5).monospacedDigit())
+                                            .hidden()
+                                    }
                                 }
                             }
-                            .frame(minWidth: 52, maxWidth: 80)
+                            .frame(minWidth: 48, maxWidth: 80)
                         }
                     }
                 }
@@ -389,6 +406,7 @@ struct AccountWidgetRow: View {
                 Text("未查询")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
     }
@@ -428,10 +446,13 @@ struct CompactWindowRow: View {
                 Text(window.label)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Spacer()
+                    .lineLimit(1)
+                Spacer(minLength: 2)
                 Text(window.remainingText)
                     .font(.caption2.bold().monospacedDigit())
                     .foregroundStyle(window.usedPercent == nil ? accent : window.statusColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             if let pct = window.usedPercent {
                 WidgetProgressBar(usedPercent: pct, color: window.statusColor)
