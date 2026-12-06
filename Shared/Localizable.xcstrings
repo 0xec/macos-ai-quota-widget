@@ -1241,6 +1241,36 @@
         }
       }
     },
+    "与双栏同宽" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2-Column Width"
+          }
+        }
+      }
+    },
+    "小组件单栏样式" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget Single-Bar Style"
+          }
+        }
+      }
+    },
+    "横向拉满" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Width"
+          }
+        }
+      }
+    },
     "默认接口：%@" : {
       "localizations" : {
         "en" : {

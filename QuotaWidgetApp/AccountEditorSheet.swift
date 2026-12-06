@@ -18,6 +18,7 @@ struct AccountEditorSheet: View {
     @State private var customHeadersJSON: String
     @State private var isEnabled: Bool
     @State private var refreshIntervalMinutes: Int
+    @State private var widgetBarWidthStyle: WidgetBarWidthStyle
     @State private var showAdvanced: Bool = false
 
     init(
@@ -40,6 +41,7 @@ struct AccountEditorSheet: View {
             _customHeadersJSON = State(initialValue: acc.customHeadersJSON)
             _isEnabled = State(initialValue: acc.isEnabled)
             _refreshIntervalMinutes = State(initialValue: acc.refreshIntervalMinutes)
+            _widgetBarWidthStyle = State(initialValue: acc.widgetBarWidthStyle)
             _showAdvanced = State(initialValue: !acc.customEndpoint.isEmpty || !acc.customHeadersJSON.isEmpty)
         } else {
             _name = State(initialValue: initialProvider.shortName)
@@ -52,6 +54,7 @@ struct AccountEditorSheet: View {
             _customHeadersJSON = State(initialValue: "")
             _isEnabled = State(initialValue: true)
             _refreshIntervalMinutes = State(initialValue: AccountConfig.defaultRefreshIntervalMinutes)
+            _widgetBarWidthStyle = State(initialValue: .fullWidth)
         }
     }
 
@@ -108,6 +111,15 @@ struct AccountEditorSheet: View {
                         ForEach(AccountConfig.supportedRefreshIntervals, id: \.self) { mins in
                             Text("每 \(mins) 分钟").tag(mins)
                         }
+                    }
+
+                    if quotaMode != .balance {
+                        Picker("小组件单栏样式", selection: $widgetBarWidthStyle) {
+                            ForEach(WidgetBarWidthStyle.allCases) { style in
+                                Text(style.displayName).tag(style)
+                            }
+                        }
+                        .pickerStyle(.segmented)
                     }
 
                     Toggle("启用并在桌面小组件显示", isOn: $isEnabled)
@@ -203,7 +215,8 @@ struct AccountEditorSheet: View {
                         customHeadersJSON: customHeadersJSON,
                         isEnabled: isEnabled,
                         sortOrder: existingAccount?.sortOrder ?? 0,
-                        refreshIntervalMinutes: refreshIntervalMinutes
+                        refreshIntervalMinutes: refreshIntervalMinutes,
+                        widgetBarWidthStyle: widgetBarWidthStyle
                     )
                     onSave(config, token)
                     dismiss()
@@ -214,6 +227,6 @@ struct AccountEditorSheet: View {
             }
             .padding()
         }
-        .frame(width: 520, height: 540)
+        .frame(width: 520, height: 560)
     }
 }

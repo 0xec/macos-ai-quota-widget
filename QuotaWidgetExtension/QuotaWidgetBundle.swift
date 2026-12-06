@@ -371,8 +371,14 @@ struct AccountWidgetRow: View {
                         }
                     }
                 } else {
+                    let visibleWindows = Array(snapshot.windows.prefix(3))
                     HStack(alignment: .top, spacing: 6) {
-                        ForEach(snapshot.windows.prefix(3)) { win in
+                        if visibleWindows.count == 1 && account.widgetBarWidthStyle == .halfWidth {
+                            Color.clear
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 0)
+                        }
+                        ForEach(visibleWindows) { win in
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 2) {
                                     Text(win.label)
@@ -402,7 +408,7 @@ struct AccountWidgetRow: View {
                                         .hidden()
                                 }
                             }
-                            // 各列等分剩余宽度：3 个窗口各占 1/3，2 个各占 1/2，1 个占满
+                            // 各列等分剩余宽度：3 个窗口各占 1/3，2 个各占 1/2，1 个可按设置占满或与双栏同宽
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }

@@ -195,6 +195,20 @@ public enum QuotaMode: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public enum WidgetBarWidthStyle: String, Codable, CaseIterable, Identifiable, Sendable {
+    case fullWidth
+    case halfWidth
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .fullWidth: return String(localized: "横向拉满")
+        case .halfWidth: return String(localized: "与双栏同宽")
+        }
+    }
+}
+
 // MARK: - Account Config
 
 public struct AccountConfig: Codable, Identifiable, Hashable, Sendable {
@@ -212,6 +226,7 @@ public struct AccountConfig: Codable, Identifiable, Hashable, Sendable {
     public var isEnabled: Bool
     public var sortOrder: Int
     public var refreshIntervalMinutes: Int
+    public var widgetBarWidthStyle: WidgetBarWidthStyle
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -225,6 +240,7 @@ public struct AccountConfig: Codable, Identifiable, Hashable, Sendable {
         case isEnabled
         case sortOrder
         case refreshIntervalMinutes
+        case widgetBarWidthStyle
     }
 
     public init(
@@ -238,7 +254,8 @@ public struct AccountConfig: Codable, Identifiable, Hashable, Sendable {
         customHeadersJSON: String = "",
         isEnabled: Bool = true,
         sortOrder: Int = 0,
-        refreshIntervalMinutes: Int = AccountConfig.defaultRefreshIntervalMinutes
+        refreshIntervalMinutes: Int = AccountConfig.defaultRefreshIntervalMinutes,
+        widgetBarWidthStyle: WidgetBarWidthStyle = .fullWidth
     ) {
         self.id = id
         self.name = name
@@ -251,6 +268,7 @@ public struct AccountConfig: Codable, Identifiable, Hashable, Sendable {
         self.isEnabled = isEnabled
         self.sortOrder = sortOrder
         self.refreshIntervalMinutes = max(5, refreshIntervalMinutes)
+        self.widgetBarWidthStyle = widgetBarWidthStyle
     }
 
     public init(from decoder: Decoder) throws {
@@ -267,6 +285,7 @@ public struct AccountConfig: Codable, Identifiable, Hashable, Sendable {
         sortOrder = try container.decodeIfPresent(Int.self, forKey: .sortOrder) ?? 0
         let rawInterval = try container.decodeIfPresent(Int.self, forKey: .refreshIntervalMinutes) ?? Self.defaultRefreshIntervalMinutes
         refreshIntervalMinutes = max(5, rawInterval)
+        widgetBarWidthStyle = try container.decodeIfPresent(WidgetBarWidthStyle.self, forKey: .widgetBarWidthStyle) ?? .fullWidth
     }
 }
 
