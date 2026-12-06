@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AppKit
+import WidgetKit
 
 // MARK: - Provider Type
 
@@ -146,7 +147,7 @@ public enum ProviderType: String, Codable, CaseIterable, Identifiable, Sendable 
     public var tokenPlaceholder: String {
         switch self {
         case .opencode: return "OpenCode Go API Key (Bearer)"
-        case .stepfun: return String(localized: "StepFun API Key 或 Oasis-Token")
+        case .stepfun: return String(localized: "StepFun API Key 或 Oasis-Token（均可查额度）")
         case .deepseek: return "DeepSeek API Key (sk-...)"
         case .commandCode: return "Command Code API Key (cmd_... / user_...)"
         case .grok: return "xAI Management API Key"
@@ -300,9 +301,28 @@ public struct QuotaWindow: Codable, Identifiable, Hashable, Sendable {
 
     public var statusColor: Color {
         guard let usedPercent else { return .blue }
-        if usedPercent >= 90 { return .red }
-        if usedPercent >= 70 { return .orange }
-        return .green
+        // 按已用比例连续渐变：0-70% 绿→橙，70-100% 橙→红；剩余越多越绿
+        let green = (r: 0.20, g: 0.80, b: 0.35)
+        let orange = (r: 1.00, g: 0.58, b: 0.00)
+        let red = (r: 1.00, g: 0.27, b: 0.23)
+        let clamped = min(max(usedPercent, 0), 100) / 100.0
+        let from: (r: Double, g: Double, b: Double)
+        let to: (r: Double, g: Double, b: Double)
+        let t: Double
+        if clamped <= 0.7 {
+            from = green
+            to = orange
+            t = clamped / 0.7
+        } else {
+            from = orange
+            to = red
+            t = (clamped - 0.7) / 0.3
+        }
+        return Color(
+            red: from.r + (to.r - from.r) * t,
+            green: from.g + (to.g - from.g) * t,
+            blue: from.b + (to.b - from.b) * t
+        )
     }
 }
 
@@ -348,6 +368,45 @@ public struct QuotaSnapshot: Codable, Identifiable, Hashable, Sendable {
     public var errorMessage: String? {
         if case .error(let msg) = status { return msg }
         return nil
+    }
+}
+
+// MARK: - Quota Progress Bar
+
+/// 额度进度条：App 界面与小组件共用；填充与边框之间保留固定留白。
+public struct QuotaProgressBar: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let usedPercent: Double
+    let color: Color
+
+    public init(usedPercent: Double, color: Color) {
+        self.usedPercent = usedPercent
+        self.color = color
+    }
+
+    public var body: some View {
+        let clamped = min(100, max(0, usedPercent)) / 100.0
+        let inset: CGFloat = 1.5
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(renderingMode == .fullColor ? 0.14 : 0.16))
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(Color.primary.opacity(0.22), lineWidth: 0.5)
+                    )
+                if clamped > 0 {
+                    Capsule()
+                        .fill(renderingMode == .fullColor ? color : Color.primary.opacity(0.92))
+                        .frame(
+                            width: max(3, (geo.size.width - inset * 2) * clamped),
+                            height: max(1, 5 - inset * 2)
+                        )
+                        .padding(.leading, inset)
+                }
+            }
+        }
+        .frame(height: 5)
     }
 }
 

@@ -114,20 +114,20 @@ struct QuotaTimelineProvider: TimelineProvider {
     static var sampleSnapshots: [UUID: QuotaSnapshot] {
         let ids = sampleAccounts.map(\.id)
         return [
-            ids[0]: QuotaSnapshot(accountId: ids[0], status: .ok, primaryHeadline: String(localized: "5小时 余 78%"), windows: [
-                QuotaWindow(label: String(localized: "5小时"), usedPercent: 22, remainingText: String(localized: "余 78%")),
-                QuotaWindow(label: String(localized: "本周"), usedPercent: 45, remainingText: String(localized: "余 55%")),
-                QuotaWindow(label: String(localized: "本月"), usedPercent: 31, remainingText: String(localized: "余 69%"))
+            ids[0]: QuotaSnapshot(accountId: ids[0], status: .ok, primaryHeadline: "5h 78%", windows: [
+                QuotaWindow(label: "5h", usedPercent: 22, remainingText: "78%"),
+                QuotaWindow(label: String(localized: "本周"), usedPercent: 45, remainingText: "55%"),
+                QuotaWindow(label: String(localized: "本月"), usedPercent: 31, remainingText: "69%")
             ]),
             ids[1]: QuotaSnapshot(accountId: ids[1], status: .ok, primaryHeadline: "¥110.00", windows: [
                 QuotaWindow(label: String(localized: "余额"), remainingText: "¥110.00")
             ]),
-            ids[2]: QuotaSnapshot(accountId: ids[2], status: .ok, primaryHeadline: String(localized: "5小时 余 58%"), windows: [
-                QuotaWindow(label: String(localized: "5小时"), usedPercent: 42, remainingText: String(localized: "余 58%")),
-                QuotaWindow(label: String(localized: "本周"), usedPercent: 18, remainingText: String(localized: "余 82%"))
+            ids[2]: QuotaSnapshot(accountId: ids[2], status: .ok, primaryHeadline: "5h 58%", windows: [
+                QuotaWindow(label: "5h", usedPercent: 42, remainingText: "58%"),
+                QuotaWindow(label: String(localized: "本周"), usedPercent: 18, remainingText: "82%")
             ]),
-            ids[3]: QuotaSnapshot(accountId: ids[3], status: .ok, primaryHeadline: String(localized: "余 85%"), windows: [
-                QuotaWindow(label: String(localized: "本月"), usedPercent: 15, remainingText: String(localized: "余 85%"))
+            ids[3]: QuotaSnapshot(accountId: ids[3], status: .ok, primaryHeadline: "85%", windows: [
+                QuotaWindow(label: String(localized: "本月"), usedPercent: 15, remainingText: "85%")
             ])
         ]
     }
@@ -387,25 +387,26 @@ struct AccountWidgetRow: View {
                                         .minimumScaleFactor(0.7)
                                 }
                                 if let pct = win.usedPercent {
-                                    WidgetProgressBar(usedPercent: pct, color: win.statusColor)
+                                    QuotaProgressBar(usedPercent: pct, color: win.statusColor)
                                 }
-                                if showDetail {
-                                    if let reset = win.resetDate {
-                                        Text(widgetResetText(reset))
-                                            .font(.system(size: 8.5).monospacedDigit())
-                                            .foregroundStyle(.tertiary)
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.8)
-                                    } else {
-                                        Text(" ")
-                                            .font(.system(size: 8.5).monospacedDigit())
-                                            .hidden()
-                                    }
+                                // 进度条下方始终保留一行高度，即使无重置信息也渲染空行
+                                if showDetail, let reset = win.resetDate {
+                                    Text(widgetResetText(reset))
+                                        .font(.system(size: 8.5).monospacedDigit())
+                                        .foregroundStyle(.tertiary)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                } else {
+                                    Text(" ")
+                                        .font(.system(size: 8.5).monospacedDigit())
+                                        .hidden()
                                 }
                             }
-                            .frame(minWidth: 48, maxWidth: 80)
+                            // 各列等分剩余宽度：3 个窗口各占 1/3，2 个各占 1/2，1 个占满
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    .layoutPriority(1)
                 }
             } else {
                 Text(String(localized: "未查询"))
@@ -464,7 +465,11 @@ struct CompactWindowRow: View {
                     .minimumScaleFactor(0.8)
             }
             if let pct = window.usedPercent {
-                WidgetProgressBar(usedPercent: pct, color: window.statusColor)
+                QuotaProgressBar(usedPercent: pct, color: window.statusColor)
+                // 进度条下方保留一行高度，保持行距稳定
+                Text(" ")
+                    .font(.system(size: 9).monospacedDigit())
+                    .hidden()
             } else if let detail = window.detailText, !detail.isEmpty {
                 Text(detail)
                     .font(.system(size: 9).monospacedDigit())
@@ -473,32 +478,6 @@ struct CompactWindowRow: View {
                     .minimumScaleFactor(0.8)
             }
         }
-    }
-}
-
-struct WidgetProgressBar: View {
-    @Environment(\.widgetRenderingMode) private var renderingMode
-    let usedPercent: Double
-    let color: Color
-
-    var body: some View {
-        let clamped = min(100, max(0, usedPercent)) / 100.0
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Color.primary.opacity(renderingMode == .fullColor ? 0.14 : 0.16))
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(Color.primary.opacity(0.22), lineWidth: 0.5)
-                    )
-                if clamped > 0 {
-                    Capsule()
-                        .fill(renderingMode == .fullColor ? color : Color.primary.opacity(0.92))
-                        .frame(width: max(4, geo.size.width * clamped))
-                }
-            }
-        }
-        .frame(height: 5)
     }
 }
 
