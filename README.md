@@ -9,6 +9,21 @@
 
 **AI Quota Widget** is a native macOS app and Desktop Widget (built with SwiftUI + WidgetKit) for monitoring AI coding and LLM plan usage windows (5-hour / weekly / monthly) and account balances in one place.
 
+### Screenshots
+
+<p align="center">
+  <img src="assets/widget.png" alt="macOS Desktop Widget" width="320" />
+</p>
+
+<p align="center">
+  <img src="assets/app-main.png" alt="Main Window - Plan Quotas" width="48%" />
+  <img src="assets/app-balance.png" alt="Main Window - Balance" width="48%" />
+</p>
+
+<p align="center">
+  <img src="assets/app-onboarding.png" alt="Supported Providers" width="48%" />
+</p>
+
 ### Supported Providers
 - **OpenCode**
 - **StepFun**
@@ -55,6 +70,21 @@ xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration 
 ## 中文
 
 **AI额度助手** 是一款原生的 macOS 桌面小组件与额度管理工具（基于 SwiftUI + WidgetKit），用于集中查看多个 AI 编码与大模型服务的 Plan 用量窗口（5 小时 / 本周 / 本月）及账户余额。
+
+### 界面截图
+
+<p align="center">
+  <img src="assets/widget.png" alt="macOS 桌面小组件" width="320" />
+</p>
+
+<p align="center">
+  <img src="assets/app-main.png" alt="主界面 - 额度窗口" width="48%" />
+  <img src="assets/app-balance.png" alt="主界面 - 账户余额" width="48%" />
+</p>
+
+<p align="center">
+  <img src="assets/app-onboarding.png" alt="支持的服务商列表" width="48%" />
+</p>
 
 ### 支持的服务商
 - **OpenCode**
