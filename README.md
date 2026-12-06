@@ -27,7 +27,17 @@
 
 ### Requirements
 - macOS 14.0 (Sonoma) or later
-- Xcode 16+ (Swift 6.0)
+- Xcode 16+ (Swift 6.0, only needed for building from source)
+
+### Installation (Prebuilt DMG)
+1. Download `AI-Quota-Widget.dmg` from [GitHub Releases](https://github.com/0xec/macos-ai-quota-widget/releases).
+2. Drag `AI额度助手.app` into `/Applications`.
+3. Since prebuilt releases are ad-hoc signed without an Apple Developer ID certificate, macOS Gatekeeper may show *"Apple could not verify AI额度助手.app is free of malware"* on first launch:
+   - **Option A (Terminal)**: Run:
+     ```bash
+     xattr -cr "/Applications/AI额度助手.app"
+     ```
+   - **Option B (System Settings)**: Click **Done**, then open **System Settings → Privacy & Security**, scroll down to Security, and click **Open Anyway**.
 
 ### Build & Run
 1. Open `QuotaWidget.xcodeproj` in Xcode.
@@ -64,7 +74,17 @@ xcodebuild -project QuotaWidget.xcodeproj -scheme QuotaWidgetApp -configuration 
 
 ### 环境要求
 - macOS 14.0 (Sonoma) 及以上
-- Xcode 16+（Swift 6.0）
+- Xcode 16+（Swift 6.0，仅从源码编译时需要）
+
+### 安装说明（Release DMG）
+1. 从 [GitHub Releases](https://github.com/0xec/macos-ai-quota-widget/releases) 下载 `AI-Quota-Widget.dmg`。
+2. 将 `AI额度助手.app` 拖入「应用程序（`/Applications`）」文件夹。
+3. 由于预编译包使用免费 Ad-hoc 签名（未经付费 Apple Developer ID 签名与公证），首次打开时 macOS 可能会提示「Apple 无法验证……是否包含恶意软件」：
+   - **方法 A（终端命令）**：执行以下命令移除隔离标记即可正常打开：
+     ```bash
+     xattr -cr "/Applications/AI额度助手.app"
+     ```
+   - **方法 B（系统设置）**：在弹窗点击 **「完成」**，随后打开 **系统设置 → 隐私与安全性**，在「安全性」一栏点击 **「仍要打开」**。
 
 ### 构建与运行
 1. 克隆仓库后使用 Xcode 打开 `QuotaWidget.xcodeproj`。
